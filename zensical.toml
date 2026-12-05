@@ -139,6 +139,7 @@ nav = [
   ] },
   { "etc" = [
     { "Regex" = "etc/regular-expressions.md" },
+    { "Android MTP on macOS" = "etc/android-mtp-macos.md" },
     { "Mathematics" = [
       "etc/mathematics/maths-formula.md",
       { "Discrete Mathematics" = [
