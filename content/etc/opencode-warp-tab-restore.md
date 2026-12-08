@@ -24,7 +24,36 @@ This setup makes each restored tab reopen the **exact opencode session it had**,
 
 ## Install
 
-### 1. Shell part
+One command. It is safe to re-run and makes a one-time backup (`*.bak.pre-oc-tabs`) of each file it edits.
+
+```bash
+curl -fsSL https://wiki.adhadse.com/assets/files/install-opencode-tab-restore.sh | bash
+```
+
+```bash
+bash install-opencode-tab-restore.sh --dry-run      # show what would change
+bash install-opencode-tab-restore.sh --uninstall    # undo everything
+```
+
+What it changes:
+
+| File | Change |
+| --- | --- |
+| `~/.config/opencode/tab-restore/` | Writes `oc-tabs.zsh` and the `tab-tracker` plugin |
+| `~/.zshrc` (or `$ZDOTDIR/.zshrc`) | Appends one marked block that sources `oc-tabs.zsh` (last, so opencode is already on `PATH`) |
+| `~/.config/opencode/cli.json` | Adds the plugin path to `plugins`. If the file has comments it refuses and changes nothing |
+
+Needs `jq`, `openssl` and `zsh`. Open a new terminal afterwards and start opencode with `oc`.
+
+Options: `--zshrc FILE`, `--cli-json FILE`.
+
+Without the plugin everything still works, but a tab restores the session it **started** with, not one you switched to later.
+
+### Manual install
+
+If you prefer to do it by hand, these are the two files the installer writes.
+
+#### 1. Shell part
 
 Save as `~/.config/opencode/tab-restore/oc-tabs.zsh`:
 
@@ -91,7 +120,7 @@ export PATH=$HOME/.opencode/bin:$PATH
 source ~/.config/opencode/tab-restore/oc-tabs.zsh
 ```
 
-### 2. Plugin part (tracks `/new` and `/sessions`)
+#### 2. Plugin part (tracks `/new` and `/sessions`)
 
 Save as `~/.config/opencode/tab-restore/tab-tracker/tui.ts`:
 
@@ -134,8 +163,6 @@ Add the directory to `plugins` in `~/.config/opencode/cli.json`:
 }
 ```
 
-Without the plugin everything still works, but a tab restores the session it **started** with, not one you switched to later.
-
 ## Use
 
 | Command | Effect |
@@ -156,6 +183,8 @@ Without the plugin everything still works, but a tab restores the session it **s
 | `OC_NO_RESTORE=1` | Source the file without auto-restoring in this shell |
 
 Tracking files older than 14 days are deleted automatically.
+
+The installer was also tested against copies of a real `.zshrc` and `cli.json`: install, re-run and `--uninstall` leave both files byte-identical to the originals, a machine with neither file works, and a `cli.json` with comments is refused before anything is written.
 
 ## How this was verified
 
