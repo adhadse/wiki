@@ -569,6 +569,14 @@
       "category": 2
     },
     {
+      "id": "page:etc/opencode-warp-tab-restore.md",
+      "name": "opencode Session Restore in Warp",
+      "value": "/etc/opencode-warp-tab-restore/",
+      "kind": "page",
+      "symbolSize": 9,
+      "category": 2
+    },
+    {
       "id": "page:etc/mathematics/maths-formula.md",
       "name": "Maths Formula Compendium",
       "value": "/etc/mathematics/maths-formula/",
@@ -1141,6 +1149,11 @@
     {
       "source": "directory:/etc",
       "target": "page:etc/instagram-edits-fonts.md",
+      "kind": "hierarchy"
+    },
+    {
+      "source": "directory:/etc",
+      "target": "page:etc/opencode-warp-tab-restore.md",
       "kind": "hierarchy"
     },
     {
