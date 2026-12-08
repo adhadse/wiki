@@ -1,0 +1,407 @@
+#!/usr/bin/env bash
+# install-edits-fonts.sh
+# Installs the fonts offered by Instagram's "Edits" app (v457, text tool) that are
+# usable for video editing (DaVinci Resolve, CapCut, etc.) on macOS and Linux.
+#
+# Source: Google Fonts (github.com/google/fonts). Edits ships 520 entries; ~190 of them
+# are third-party/licensed fonts that cannot be downloaded legally and are not included.
+# Dropped on purpose: Bengali / Gujarati / Kannada / Tamil / Telugu-only scripts, most
+# Devanagari, CJK and Thai families (Latin-capable display faces were kept).
+#
+# Usage: install-edits-fonts.sh [--dry-run] [--uninstall] [--dest DIR] [--jobs N]
+set -euo pipefail
+
+BASE="https://raw.githubusercontent.com/google/fonts/main"
+JOBS=8; DRY=0; UNINSTALL=0
+case "$(uname -s)" in
+  Darwin) DEST="$HOME/Library/Fonts/edits-fonts" ;;
+  *)      DEST="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/edits-fonts" ;;
+esac
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) DRY=1 ;;
+    --uninstall) UNINSTALL=1 ;;
+    --dest) DEST="$2"; shift ;;
+    --jobs) JOBS="$2"; shift ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+if [ "$UNINSTALL" = 1 ]; then
+  [ -d "$DEST" ] && rm -rf "$DEST" && echo "removed $DEST"
+  command -v fc-cache >/dev/null && fc-cache -f >/dev/null 2>&1 || true
+  exit 0
+fi
+
+command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
+manifest() { sed -n '/^__MANIFEST__$/,$p' "$0" | tail -n +2; }
+TOTAL=$(manifest | wc -l | tr -d ' ')
+echo "Edits fonts: $TOTAL files -> $DEST"
+[ "$DRY" = 1 ] && { manifest | head -20; echo "... (dry run, nothing downloaded)"; exit 0; }
+mkdir -p "$DEST"
+
+fetch() {
+  path="$1"; dest="$2"; base="$3"
+  out="$dest/$(basename "$path" | sed 's/[][]/_/g')"
+  [ -s "$out" ] && { echo skip; exit 0; }
+  url="$base/$(printf '%s' "$path" | sed 's/\[/%5B/g; s/\]/%5D/g')"
+  if curl -fsSL --retry 3 --connect-timeout 15 -o "$out.part" "$url"; then
+    mv "$out.part" "$out"; echo ok
+  else
+    rm -f "$out.part"; echo "FAIL $path" >&2; echo fail
+  fi
+}
+export -f fetch
+
+RESULT=$(manifest | xargs -P "$JOBS" -I{} bash -c 'fetch "$@"' _ {} "$DEST" "$BASE")
+OK=$(printf '%s\n' "$RESULT" | grep -c '^ok$' || true)
+SKIP=$(printf '%s\n' "$RESULT" | grep -c '^skip$' || true)
+FAIL=$(printf '%s\n' "$RESULT" | grep -c '^fail$' || true)
+echo "downloaded=$OK already-present=$SKIP failed=$FAIL"
+
+if command -v fc-cache >/dev/null; then fc-cache -f "$DEST" >/dev/null 2>&1 && echo "font cache refreshed"; fi
+echo "Done. Restart DaVinci Resolve / other editors to pick up the fonts."
+[ "$FAIL" = 0 ]
+exit $?
+__MANIFEST__
+apache/luckiestguy/LuckiestGuy-Regular.ttf
+apache/robotoslab/RobotoSlab[wght].ttf
+apache/rochester/Rochester-Regular.ttf
+apache/specialelite/SpecialElite-Regular.ttf
+apache/ultra/Ultra-Regular.ttf
+ofl/aboreto/Aboreto-Regular.ttf
+ofl/aguafinascript/AguafinaScript-Regular.ttf
+ofl/akronim/Akronim-Regular.ttf
+ofl/albertsans/AlbertSans-Italic[wght].ttf
+ofl/albertsans/AlbertSans[wght].ttf
+ofl/alkatra/Alkatra[wght].ttf
+ofl/alumnisans/AlumniSans-Italic[wght].ttf
+ofl/alumnisans/AlumniSans[wght].ttf
+ofl/aneklatin/AnekLatin[wdth,wght].ttf
+ofl/anton/Anton-Regular.ttf
+ofl/archivoblack/ArchivoBlack-Regular.ttf
+ofl/arima/Arima[wght].ttf
+ofl/asset/Asset-Regular.ttf
+ofl/badscript/BadScript-Regular.ttf
+ofl/bakbakone/BakbakOne-Regular.ttf
+ofl/baloo2/Baloo2[wght].ttf
+ofl/balthazar/Balthazar-Regular.ttf
+ofl/bangers/Bangers-Regular.ttf
+ofl/barrio/Barrio-Regular.ttf
+ofl/bebasneue/BebasNeue-Regular.ttf
+ofl/bigshotone/BigshotOne-Regular.ttf
+ofl/bodonimoda/BodoniModa-Italic[opsz,wght].ttf
+ofl/bodonimoda/BodoniModa[opsz,wght].ttf
+ofl/bonanovasc/BonaNovaSC-Bold.ttf
+ofl/bonanovasc/BonaNovaSC-Italic.ttf
+ofl/bonanovasc/BonaNovaSC-Regular.ttf
+ofl/bowlbyone/BowlbyOne-Regular.ttf
+ofl/bungee/Bungee-Regular.ttf
+ofl/catamaran/Catamaran[wght].ttf
+ofl/caveat/Caveat[wght].ttf
+ofl/chakrapetch/ChakraPetch-Bold.ttf
+ofl/chakrapetch/ChakraPetch-BoldItalic.ttf
+ofl/chakrapetch/ChakraPetch-ExtraLight.ttf
+ofl/chakrapetch/ChakraPetch-ExtraLightItalic.ttf
+ofl/chakrapetch/ChakraPetch-Italic.ttf
+ofl/chakrapetch/ChakraPetch-Light.ttf
+ofl/chakrapetch/ChakraPetch-LightItalic.ttf
+ofl/chakrapetch/ChakraPetch-Medium.ttf
+ofl/chakrapetch/ChakraPetch-MediumItalic.ttf
+ofl/chakrapetch/ChakraPetch-Regular.ttf
+ofl/chakrapetch/ChakraPetch-SemiBold.ttf
+ofl/chakrapetch/ChakraPetch-SemiBoldItalic.ttf
+ofl/chelaone/ChelaOne-Regular.ttf
+ofl/cherrybombone/CherryBombOne-Regular.ttf
+ofl/chivo/Chivo-Italic[wght].ttf
+ofl/chivo/Chivo[wght].ttf
+ofl/chonburi/Chonburi-Regular.ttf
+ofl/cinzel/Cinzel[wght].ttf
+ofl/climatecrisis/ClimateCrisis[YEAR].ttf
+ofl/coiny/Coiny-Regular.ttf
+ofl/comfortaa/Comfortaa[wght].ttf
+ofl/comicrelief/ComicRelief-Bold.ttf
+ofl/comicrelief/ComicRelief-Regular.ttf
+ofl/cormorant/Cormorant-Italic[wght].ttf
+ofl/cormorant/Cormorant[wght].ttf
+ofl/cormorantinfant/CormorantInfant-Italic[wght].ttf
+ofl/cormorantinfant/CormorantInfant[wght].ttf
+ofl/cormorantsc/CormorantSC-Bold.ttf
+ofl/cormorantsc/CormorantSC-Light.ttf
+ofl/cormorantsc/CormorantSC-Medium.ttf
+ofl/cormorantsc/CormorantSC-Regular.ttf
+ofl/cormorantsc/CormorantSC-SemiBold.ttf
+ofl/creepster/Creepster-Regular.ttf
+ofl/crimsontext/CrimsonText-Bold.ttf
+ofl/crimsontext/CrimsonText-BoldItalic.ttf
+ofl/crimsontext/CrimsonText-Italic.ttf
+ofl/crimsontext/CrimsonText-Regular.ttf
+ofl/crimsontext/CrimsonText-SemiBold.ttf
+ofl/crimsontext/CrimsonText-SemiBoldItalic.ttf
+ofl/delagothicone/DelaGothicOne-Regular.ttf
+ofl/dmsans/DMSans-Italic[opsz,wght].ttf
+ofl/dmsans/DMSans[opsz,wght].ttf
+ofl/dotgothic16/DotGothic16-Regular.ttf
+ofl/doto/Doto[ROND,wght].ttf
+ofl/drsugiyama/DrSugiyama-Regular.ttf
+ofl/ebgaramond/EBGaramond-Italic[wght].ttf
+ofl/ebgaramond/EBGaramond[wght].ttf
+ofl/engagement/Engagement-Regular.ttf
+ofl/epilogue/Epilogue-Italic[wght].ttf
+ofl/epilogue/Epilogue[wght].ttf
+ofl/ericaone/EricaOne-Regular.ttf
+ofl/estonia/Estonia-Regular.ttf
+ofl/fjallaone/FjallaOne-Regular.ttf
+ofl/fraunces/Fraunces-Italic[SOFT,WONK,opsz,wght].ttf
+ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf
+ofl/freckleface/FreckleFace-Regular.ttf
+ofl/frijole/Frijole-Regular.ttf
+ofl/fruktur/Fruktur-Italic.ttf
+ofl/fruktur/Fruktur-Regular.ttf
+ofl/galada/Galada-Regular.ttf
+ofl/gfsneohellenic/GFSNeohellenic.ttf
+ofl/gfsneohellenic/GFSNeohellenicBold.ttf
+ofl/gfsneohellenic/GFSNeohellenicBoldItalic.ttf
+ofl/gfsneohellenic/GFSNeohellenicItalic.ttf
+ofl/giveyouglory/GiveYouGlory.ttf
+ofl/glegoo/Glegoo-Bold.ttf
+ofl/glegoo/Glegoo-Regular.ttf
+ofl/goldman/Goldman-Bold.ttf
+ofl/goldman/Goldman-Regular.ttf
+ofl/gorditas/Gorditas-Bold.ttf
+ofl/gorditas/Gorditas-Regular.ttf
+ofl/gravitasone/GravitasOne.ttf
+ofl/hanaleifill/HanaleiFill-Regular.ttf
+ofl/ibmplexsans/IBMPlexSans-Italic[wdth,wght].ttf
+ofl/ibmplexsans/IBMPlexSans[wdth,wght].ttf
+ofl/inknutantiqua/InknutAntiqua-Black.ttf
+ofl/inknutantiqua/InknutAntiqua-Bold.ttf
+ofl/inknutantiqua/InknutAntiqua-ExtraBold.ttf
+ofl/inknutantiqua/InknutAntiqua-Light.ttf
+ofl/inknutantiqua/InknutAntiqua-Medium.ttf
+ofl/inknutantiqua/InknutAntiqua-Regular.ttf
+ofl/inknutantiqua/InknutAntiqua-SemiBold.ttf
+ofl/instrumentserif/InstrumentSerif-Italic.ttf
+ofl/instrumentserif/InstrumentSerif-Regular.ttf
+ofl/inter/Inter-Italic[opsz,wght].ttf
+ofl/inter/Inter[opsz,wght].ttf
+ofl/jetbrainsmono/JetBrainsMono-Italic[wght].ttf
+ofl/jetbrainsmono/JetBrainsMono[wght].ttf
+ofl/jua/Jua-Regular.ttf
+ofl/kalam/Kalam-Bold.ttf
+ofl/kalam/Kalam-Light.ttf
+ofl/kalam/Kalam-Regular.ttf
+ofl/kanit/Kanit-Black.ttf
+ofl/kanit/Kanit-BlackItalic.ttf
+ofl/kanit/Kanit-Bold.ttf
+ofl/kanit/Kanit-BoldItalic.ttf
+ofl/kanit/Kanit-ExtraBold.ttf
+ofl/kanit/Kanit-ExtraBoldItalic.ttf
+ofl/kanit/Kanit-ExtraLight.ttf
+ofl/kanit/Kanit-ExtraLightItalic.ttf
+ofl/kanit/Kanit-Italic.ttf
+ofl/kanit/Kanit-Light.ttf
+ofl/kanit/Kanit-LightItalic.ttf
+ofl/kanit/Kanit-Medium.ttf
+ofl/kanit/Kanit-MediumItalic.ttf
+ofl/kanit/Kanit-Regular.ttf
+ofl/kanit/Kanit-SemiBold.ttf
+ofl/kanit/Kanit-SemiBoldItalic.ttf
+ofl/kanit/Kanit-Thin.ttf
+ofl/kanit/Kanit-ThinItalic.ttf
+ofl/karla/Karla-Italic[wght].ttf
+ofl/karla/Karla[wght].ttf
+ofl/kavoon/Kavoon-Regular.ttf
+ofl/knewave/Knewave-Regular.ttf
+ofl/kodemono/KodeMono[ROND,wdth,wght].ttf
+ofl/koulen/Koulen-Regular.ttf
+ofl/leaguegothic/LeagueGothic[wdth].ttf
+ofl/libertinusmath/LibertinusMath-Regular.ttf
+ofl/lilyscriptone/LilyScriptOne-Regular.ttf
+ofl/limelight/Limelight-Regular.ttf
+ofl/lobster/Lobster-Regular.ttf
+ofl/lobstertwo/LobsterTwo-Bold.ttf
+ofl/lobstertwo/LobsterTwo-BoldItalic.ttf
+ofl/lobstertwo/LobsterTwo-Italic.ttf
+ofl/lobstertwo/LobsterTwo-Regular.ttf
+ofl/lovedbytheking/LovedbytheKing.ttf
+ofl/manrope/Manrope[wght].ttf
+ofl/mansalva/Mansalva-Regular.ttf
+ofl/margarine/Margarine-Regular.ttf
+ofl/medievalsharp/MedievalSharp.ttf
+ofl/merriweather/Merriweather-Italic[opsz,wdth,wght].ttf
+ofl/merriweather/Merriweather[opsz,wdth,wght].ttf
+ofl/michroma/Michroma-Regular.ttf
+ofl/miniver/Miniver-Regular.ttf
+ofl/mitr/Mitr-Bold.ttf
+ofl/mitr/Mitr-ExtraLight.ttf
+ofl/mitr/Mitr-Light.ttf
+ofl/mitr/Mitr-Medium.ttf
+ofl/mitr/Mitr-Regular.ttf
+ofl/mitr/Mitr-SemiBold.ttf
+ofl/mochiypopone/MochiyPopOne-Regular.ttf
+ofl/modak/Modak-Regular.ttf
+ofl/monoton/Monoton-Regular.ttf
+ofl/montserrat/Montserrat-Italic[wght].ttf
+ofl/montserrat/Montserrat[wght].ttf
+ofl/mrdafoe/MrDafoe-Regular.ttf
+ofl/mrssheppards/MrsSheppards-Regular.ttf
+ofl/mynerve/Mynerve-Regular.ttf
+ofl/norican/Norican-Regular.ttf
+ofl/notosans/NotoSans-Italic[wdth,wght].ttf
+ofl/notosans/NotoSans[wdth,wght].ttf
+ofl/notoserif/NotoSerif-Italic[wdth,wght].ttf
+ofl/notoserif/NotoSerif[wdth,wght].ttf
+ofl/notoserifdisplay/NotoSerifDisplay-Italic[wdth,wght].ttf
+ofl/notoserifdisplay/NotoSerifDisplay[wdth,wght].ttf
+ofl/novasquare/NovaSquare.ttf
+ofl/nunito/Nunito-Italic[wght].ttf
+ofl/nunito/Nunito[wght].ttf
+ofl/offside/Offside-Regular.ttf
+ofl/oi/Oi-Regular.ttf
+ofl/ojuju/Ojuju[wght].ttf
+ofl/opensans/OpenSans-Italic[wdth,wght].ttf
+ofl/opensans/OpenSans[wdth,wght].ttf
+ofl/orbit/Orbit-Regular.ttf
+ofl/oregano/Oregano-Italic.ttf
+ofl/oregano/Oregano-Regular.ttf
+ofl/oswald/Oswald[wght].ttf
+ofl/outfit/Outfit[wght].ttf
+ofl/pacifico/Pacifico-Regular.ttf
+ofl/pangolin/Pangolin-Regular.ttf
+ofl/parisienne/Parisienne-Regular.ttf
+ofl/patrickhand/PatrickHand-Regular.ttf
+ofl/pattaya/Pattaya-Regular.ttf
+ofl/paytoneone/PaytoneOne-Regular.ttf
+ofl/peralta/Peralta-Regular.ttf
+ofl/pirataone/PirataOne-Regular.ttf
+ofl/pixelifysans/PixelifySans[wght].ttf
+ofl/playfair/Playfair-Italic[opsz,wdth,wght].ttf
+ofl/playfair/Playfair[opsz,wdth,wght].ttf
+ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf
+ofl/playfairdisplay/PlayfairDisplay[wght].ttf
+ofl/playpensans/PlaypenSans[wght].ttf
+ofl/plusjakartasans/PlusJakartaSans-Italic[wght].ttf
+ofl/plusjakartasans/PlusJakartaSans[wght].ttf
+ofl/poppins/Poppins-Black.ttf
+ofl/poppins/Poppins-BlackItalic.ttf
+ofl/poppins/Poppins-Bold.ttf
+ofl/poppins/Poppins-BoldItalic.ttf
+ofl/poppins/Poppins-ExtraBold.ttf
+ofl/poppins/Poppins-ExtraBoldItalic.ttf
+ofl/poppins/Poppins-ExtraLight.ttf
+ofl/poppins/Poppins-ExtraLightItalic.ttf
+ofl/poppins/Poppins-Italic.ttf
+ofl/poppins/Poppins-Light.ttf
+ofl/poppins/Poppins-LightItalic.ttf
+ofl/poppins/Poppins-Medium.ttf
+ofl/poppins/Poppins-MediumItalic.ttf
+ofl/poppins/Poppins-Regular.ttf
+ofl/poppins/Poppins-SemiBold.ttf
+ofl/poppins/Poppins-SemiBoldItalic.ttf
+ofl/poppins/Poppins-Thin.ttf
+ofl/poppins/Poppins-ThinItalic.ttf
+ofl/praise/Praise-Regular.ttf
+ofl/pressstart2p/PressStart2P-Regular.ttf
+ofl/prompt/Prompt-Black.ttf
+ofl/prompt/Prompt-BlackItalic.ttf
+ofl/prompt/Prompt-Bold.ttf
+ofl/prompt/Prompt-BoldItalic.ttf
+ofl/prompt/Prompt-ExtraBold.ttf
+ofl/prompt/Prompt-ExtraBoldItalic.ttf
+ofl/prompt/Prompt-ExtraLight.ttf
+ofl/prompt/Prompt-ExtraLightItalic.ttf
+ofl/prompt/Prompt-Italic.ttf
+ofl/prompt/Prompt-Light.ttf
+ofl/prompt/Prompt-LightItalic.ttf
+ofl/prompt/Prompt-Medium.ttf
+ofl/prompt/Prompt-MediumItalic.ttf
+ofl/prompt/Prompt-Regular.ttf
+ofl/prompt/Prompt-SemiBold.ttf
+ofl/prompt/Prompt-SemiBoldItalic.ttf
+ofl/prompt/Prompt-Thin.ttf
+ofl/prompt/Prompt-ThinItalic.ttf
+ofl/ptsans/PT_Sans-Web-Bold.ttf
+ofl/ptsans/PT_Sans-Web-BoldItalic.ttf
+ofl/ptsans/PT_Sans-Web-Italic.ttf
+ofl/ptsans/PT_Sans-Web-Regular.ttf
+ofl/quicksand/Quicksand[wght].ttf
+ofl/racingsansone/RacingSansOne-Regular.ttf
+ofl/rajdhani/Rajdhani-Bold.ttf
+ofl/rajdhani/Rajdhani-Light.ttf
+ofl/rajdhani/Rajdhani-Medium.ttf
+ofl/rajdhani/Rajdhani-Regular.ttf
+ofl/rajdhani/Rajdhani-SemiBold.ttf
+ofl/raleway/Raleway-Italic[wght].ttf
+ofl/raleway/Raleway[wght].ttf
+ofl/reggaeone/ReggaeOne-Regular.ttf
+ofl/rethinksans/RethinkSans-Italic[wght].ttf
+ofl/rethinksans/RethinkSans[wght].ttf
+ofl/rhodiumlibre/RhodiumLibre-Regular.ttf
+ofl/ribeye/Ribeye-Regular.ttf
+ofl/roadrage/RoadRage-Regular.ttf
+ofl/roboto/Roboto-Italic[wdth,wght].ttf
+ofl/roboto/Roboto[wdth,wght].ttf
+ofl/robotocondensed/RobotoCondensed-Italic[wght].ttf
+ofl/robotocondensed/RobotoCondensed[wght].ttf
+ofl/robotomono/RobotoMono-Italic[wght].ttf
+ofl/robotomono/RobotoMono[wght].ttf
+ofl/robotoserif/RobotoSerif-Italic[GRAD,opsz,wdth,wght].ttf
+ofl/robotoserif/RobotoSerif[GRAD,opsz,wdth,wght].ttf
+ofl/rocknrollone/RocknRollOne-Regular.ttf
+ofl/romanesco/Romanesco-Regular.ttf
+ofl/rosarivo/Rosarivo-Italic.ttf
+ofl/rosarivo/Rosarivo-Regular.ttf
+ofl/rozhaone/RozhaOne-Regular.ttf
+ofl/rubik/Rubik-Italic[wght].ttf
+ofl/rubik/Rubik[wght].ttf
+ofl/rubikdirt/RubikDirt-Regular.ttf
+ofl/sacramento/Sacramento-Regular.ttf
+ofl/sancreek/Sancreek-Regular.ttf
+ofl/sarina/Sarina-Regular.ttf
+ofl/sendflowers/SendFlowers-Regular.ttf
+ofl/seymourone/SeymourOne-Regular.ttf
+ofl/shadowsintolight/ShadowsIntoLight.ttf
+ofl/shantellsans/ShantellSans-Italic[BNCE,INFM,SPAC,wght].ttf
+ofl/shantellsans/ShantellSans[BNCE,INFM,SPAC,wght].ttf
+ofl/shrikhand/Shrikhand-Regular.ttf
+ofl/silkscreen/Silkscreen-Bold.ttf
+ofl/silkscreen/Silkscreen-Regular.ttf
+ofl/slabo27px/Slabo27px-Regular.ttf
+ofl/smoochsans/SmoochSans[wght].ttf
+ofl/sofia/Sofia-Regular.ttf
+ofl/sono/Sono[MONO,wght].ttf
+ofl/sora/Sora[wght].ttf
+ofl/spacegrotesk/SpaceGrotesk[wght].ttf
+ofl/specialgothicexpandedone/SpecialGothicExpandedOne-Regular.ttf
+ofl/strong/Strong-Regular.ttf
+ofl/syne/Syne[wght].ttf
+ofl/tacone/TacOne-Regular.ttf
+ofl/teko/Teko[wght].ttf
+ofl/tektur/Tektur[wdth,wght].ttf
+ofl/texturina/Texturina-Italic[opsz,wght].ttf
+ofl/texturina/Texturina[opsz,wght].ttf
+ofl/unbounded/Unbounded[wght].ttf
+ofl/uncialantiqua/UncialAntiqua-Regular.ttf
+ofl/vesperlibre/VesperLibre-Bold.ttf
+ofl/vesperlibre/VesperLibre-Heavy.ttf
+ofl/vesperlibre/VesperLibre-Medium.ttf
+ofl/vesperlibre/VesperLibre-Regular.ttf
+ofl/vinasans/VinaSans-Regular.ttf
+ofl/vt323/VT323-Regular.ttf
+ofl/yatraone/YatraOne-Regular.ttf
+ofl/yesteryear/Yesteryear-Regular.ttf
+ofl/ysabeau/Ysabeau-Italic[wght].ttf
+ofl/ysabeau/Ysabeau[wght].ttf
+ofl/zendots/ZenDots-Regular.ttf
+ufl/ubuntu/Ubuntu-Bold.ttf
+ufl/ubuntu/Ubuntu-BoldItalic.ttf
+ufl/ubuntu/Ubuntu-Italic.ttf
+ufl/ubuntu/Ubuntu-Light.ttf
+ufl/ubuntu/Ubuntu-LightItalic.ttf
+ufl/ubuntu/Ubuntu-Medium.ttf
+ufl/ubuntu/Ubuntu-MediumItalic.ttf
+ufl/ubuntu/Ubuntu-Regular.ttf
+ufl/ubuntucondensed/UbuntuCondensed-Regular.ttf
