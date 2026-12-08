@@ -1,0 +1,180 @@
+# Restore opencode sessions in Warp tabs after a restart
+
+After a reboot, Warp can bring back your windows, tabs and panes (in their old directories), but **not the programs that were running in them**. So every opencode tab comes back as an empty shell and you have to reopen each session by hand.
+
+This setup makes each restored tab reopen the **exact opencode session it had**, including several sessions in the same directory and sessions you switched to with `/new` or `/sessions`.
+
+## How it works
+
+- `oc` starts opencode with `opencode -s <id>`. It picks the session ID itself (`-s` creates the session if it does not exist yet), so the shell always knows which session a tab is running.
+- While opencode runs, the tab keeps a small JSON file in `~/.local/state/opencode-tabs/` with its directory, session ID, shell PID and boot ID.
+- A **normal quit** (exit code `0`) deletes that file. A **reboot or kill** leaves it behind (opencode exits with `143`, or the shell dies with it).
+- When Warp restores a tab, the new shell looks for a leftover file for its directory, **claims** it (atomic `mv`, so two tabs never take the same one) and runs `opencode -s <id>`.
+- A file belonging to a tab that is still alive in the current boot is never claimed, so opening a new tab in a busy directory does not steal a session.
+- A small TUI plugin keeps the file pointing at the session currently on screen, so `/new` and `/sessions` are remembered.
+
+!!! note "Why not `opencode --continue`?"
+    `--continue` resumes the *last* session of a directory. With two tabs in one directory both would open the same session, and sessions you created with `/new` would be lost.
+
+## Requirements
+
+- zsh, `jq`, `openssl`
+- opencode **V2** (the plugin uses the V2 TUI plugin API; V1 plugins will not load)
+- Warp with **Settings → Features → Session → Restore windows, tabs, and panes on startup** enabled
+
+## Install
+
+### 1. Shell part
+
+Save as `~/.config/opencode/tab-restore/oc-tabs.zsh`:
+
+```zsh
+# oc-tabs.zsh: restore opencode sessions per Warp tab after a restart.
+# Source this from ~/.zshrc.  Requires: jq, openssl.
+#
+#   oc            start opencode in this tab with a new, tracked session
+#   oc ses_XXXX   open a specific session, tracked
+#
+# Each running `oc` writes a small JSON file (cwd, session id, shell pid, boot id).
+# A normal quit (exit code 0) deletes it; a kill/reboot leaves it behind.
+# When Warp restores a tab, the new shell claims one leftover file for its cwd
+# and resumes that exact session. Several tabs in one directory each claim a different one.
+
+export OC_TAB_DIR="${OC_TAB_DIR:-$HOME/.local/state/opencode-tabs}"
+
+_oc_boot_id() { cat /proc/sys/kernel/random/boot_id 2>/dev/null }
+
+_oc_run() {   # $1 = session id, rest = extra opencode args
+  local id=$1; shift
+  mkdir -p "$OC_TAB_DIR"
+  export OC_TAB_FILE="$OC_TAB_DIR/$$-$RANDOM.json"
+  jq -nc --arg cwd "$PWD" --arg sid "$id" --argjson pid $$ --arg boot "$(_oc_boot_id)" \
+    '{cwd:$cwd, sessionID:$sid, pid:$pid, boot:$boot}' > "$OC_TAB_FILE"
+  opencode -s "$id" "$@"
+  local rc=$?
+  [[ $rc -eq 0 ]] && rm -f "$OC_TAB_FILE"
+  unset OC_TAB_FILE
+  return $rc
+}
+
+oc() {
+  if [[ $1 == ses_* ]]; then _oc_run "$@"; else _oc_run "ses_$(openssl rand -hex 13)" "$@"; fi
+}
+
+oc_restore() {
+  [[ -d $OC_TAB_DIR ]] || return 0
+  find "$OC_TAB_DIR" -name '*.json*' -mtime +14 -delete 2>/dev/null
+  local f cwd sid pid boot
+  for f in "$OC_TAB_DIR"/*.json(N); do
+    cwd=$(jq -r '.cwd' "$f" 2>/dev/null) || continue
+    [[ $cwd == "$PWD" ]] || continue
+    pid=$(jq -r '.pid' "$f"); boot=$(jq -r '.boot' "$f")
+    # still owned by a live tab of this boot? then it is not ours to take
+    [[ $boot == "$(_oc_boot_id)" && -d /proc/$pid ]] && continue
+    sid=$(jq -r '.sessionID' "$f")
+    mv "$f" "$f.claimed" 2>/dev/null || continue   # atomic: two tabs can't claim the same one
+    rm -f "$f.claimed"
+    _oc_run "$sid"
+    return
+  done
+}
+
+if [[ -o interactive && $TERM_PROGRAM == WarpTerminal && -z $OC_NO_RESTORE ]]; then
+  oc_restore
+fi
+```
+
+Source it in `~/.zshrc`, **after** opencode is on your `PATH`:
+
+```zsh
+export PATH=$HOME/.opencode/bin:$PATH
+source ~/.config/opencode/tab-restore/oc-tabs.zsh
+```
+
+### 2. Plugin part (tracks `/new` and `/sessions`)
+
+Save as `~/.config/opencode/tab-restore/tab-tracker/tui.ts`:
+
+```ts
+import { Plugin } from "@opencode/plugin/tui"
+import { readFileSync, writeFileSync } from "node:fs"
+
+// Keeps this tab's tracking file pointing at the session currently on screen,
+// so switching with /sessions or /new is remembered too.
+export default Plugin.define({
+  id: "tab-tracker",
+  setup(context) {
+    const file = process.env.OC_TAB_FILE
+    if (!file) return
+    let last = ""
+    const tick = () => {
+      const route = context.ui.router.current() as { type?: string; sessionID?: string } | undefined
+      const id = route?.type === "session" ? route.sessionID : undefined
+      if (!id || id === last) return
+      try {
+        const data = JSON.parse(readFileSync(file, "utf8"))
+        data.sessionID = id
+        writeFileSync(file, JSON.stringify(data) + "\n")
+        last = id
+      } catch {}
+    }
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  },
+})
+```
+
+Add the directory to `plugins` in `~/.config/opencode/cli.json`:
+
+```json
+{
+  "plugins": [
+    "/home/YOU/.config/opencode/tab-restore/tab-tracker"
+  ]
+}
+```
+
+Without the plugin everything still works, but a tab restores the session it **started** with, not one you switched to later.
+
+## Use
+
+| Command | Effect |
+| --- | --- |
+| `oc` | Start opencode in this tab with a new, tracked session |
+| `oc ses_xxxx` | Open a specific existing session, tracked |
+| `opencode` | Untracked: this tab will **not** come back after a restart |
+| quit opencode normally | Tab is forgotten (comes back as a plain shell) |
+
+!!! warning "Empty sessions"
+    opencode only saves a session once you send the first prompt. A restored tab whose session never got a prompt simply opens a fresh, empty session.
+
+## Settings
+
+| Variable | Effect |
+| --- | --- |
+| `OC_TAB_DIR` | Where tracking files live (default `~/.local/state/opencode-tabs`) |
+| `OC_NO_RESTORE=1` | Source the file without auto-restoring in this shell |
+
+Tracking files older than 14 days are deleted automatically.
+
+## How this was verified
+
+Tested in an isolated, headless GNOME 51 session (own `HOME`, D-Bus and opencode service), using Ptyxis as the terminal because it has the same *restore tabs and directories, but not processes* behaviour as Warp.
+
+Seven tabs: four live sessions in one directory (one switched with `/new`), one in a second directory, one tab where opencode was quit normally, and one plain shell. The terminal was shut down, the whole session hard-killed, a fresh session started, and the terminal opened with nothing else done:
+
+| | Result |
+| --- | --- |
+| Live sessions | all 5 came back with the **same session IDs** in the right directories |
+| Session from before `/new` | not resumed (the newer one was) |
+| Clean-quit tab and plain shell | stayed plain shells |
+| Duplicates | none |
+| New tab in a directory with live sessions | no session stolen |
+
+!!! warning "Not verified inside Warp itself"
+    Warp's first-run flow requires signing in, so Warp's own restore could not be exercised in the sandbox. The script only needs a restored tab to start a shell in the right directory with `TERM_PROGRAM=WarpTerminal` (confirmed on a real Warp shell), which is what Warp's tab restore produces in daily use (tabs come back in their directories). Ptyxis starts restored tabs lazily, when first selected; if Warp does the same, background tabs resume as you visit them.
+
+## Notes
+
+- The `TERM_PROGRAM == WarpTerminal` check keeps auto-restore from firing in other terminals (VS Code, plain tty). Remove it from the last block of `oc-tabs.zsh` to use the same trick elsewhere.
+- opencode V2 also has its own in-TUI session tabs (`tabs` in `cli.json`), which are separate from this.

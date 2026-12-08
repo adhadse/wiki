@@ -140,6 +140,7 @@ nav = [
   { "etc" = [
     { "Regex" = "etc/regular-expressions.md" },
     { "Instagram Edits Fonts" = "etc/instagram-edits-fonts.md" },
+    { "opencode Session Restore in Warp" = "etc/opencode-warp-tab-restore.md" },
     { "Mathematics" = [
       "etc/mathematics/maths-formula.md",
       { "Discrete Mathematics" = [
