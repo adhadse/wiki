@@ -25,16 +25,20 @@
 #                      CJK, ...) and MOVE them to a backup folder. Nothing is deleted.
 #                      Never touches system fonts or the edits-fonts folder. Use --dry-run first.
 #   --restore-cleanup  move the last cleanup back to where it came from
+#   --system           also scan SYSTEM font folders. Removable files are moved (sudo is asked for
+#                      when needed). Files under /System on macOS are protected by SIP and can only
+#                      be listed; disable those in Font Book (Edit > Disable) instead.
 #   --scan DIR         extra folder for --cleanup to scan (repeatable); --yes skips the prompt
+#   The list of fonts treated as useless is the __USELESS__ section at the bottom of this file.
 #
 # Usage: install-edits-fonts.sh [--include-personal] [--from-drive REMOTE:path]
 #                               [--dry-run] [--uninstall] [--dest DIR] [--jobs N]
-#                               [--prune | --cleanup | --restore-cleanup] [--scan DIR] [--yes]
+#                               [--prune | --cleanup [--system] | --restore-cleanup] [--scan DIR] [--yes]
 set -euo pipefail
 
 BASE="https://raw.githubusercontent.com/google/fonts/main"
 UA="Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0"
-JOBS=8; DRY=0; UNINSTALL=0; PERSONAL=0; DRIVE=""; PRUNE=0; CLEANUP=0; RESTORE=0; YES=0; SCANS=()
+JOBS=8; DRY=0; UNINSTALL=0; PERSONAL=0; DRIVE=""; PRUNE=0; CLEANUP=0; RESTORE=0; YES=0; SYSTEM=0; SCANS=()
 case "$(uname -s)" in
   Darwin) DEST="$HOME/Library/Fonts/edits-fonts" ;;
   *)      DEST="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/edits-fonts" ;;
@@ -48,17 +52,18 @@ while [ $# -gt 0 ]; do
     --restore-cleanup) RESTORE=1 ;;
     --scan) SCANS+=("$2"); shift ;;
     --yes|-y) YES=1 ;;
+    --system) SYSTEM=1 ;;
     --dry-run) DRY=1 ;;
     --uninstall) UNINSTALL=1 ;;
     --dest) DEST="$2"; shift ;;
     --jobs) JOBS="$2"; shift ;;
-    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
 done
 
-section() { awk -v s="$1" '$0=="__"s"__"{f=1;next} /^__[A-Z]+__$/{f=0} f' "$0"; }
+section() { awk -v s="$1" '$0=="__"s"__"{f=1;next} /^__[A-Z_]+__$/{f=0} f && NF' "$0"; }
 BACKUP_ROOT="${EDITS_FONTS_BACKUP:-$HOME/.edits-fonts-cleanup}"
 
 if [ "$PRUNE" = 1 ]; then
@@ -85,7 +90,7 @@ if [ "$RESTORE" = 1 ]; then
   echo "restoring from $last"; n=0
   while IFS="$(printf '\t')" read -r orig reason; do
     [ -n "$orig" ] || continue; f="$last/files/$(printf '%s' "$orig" | sed 's#/#__#g')"
-    if [ -e "$f" ]; then mkdir -p "$(dirname "$orig")"; mv "$f" "$orig"; n=$((n+1)); echo "restored $orig"; fi
+    if [ -e "$f" ]; then { mkdir -p "$(dirname "$orig")" && mv "$f" "$orig"; } 2>/dev/null || { sudo mkdir -p "$(dirname "$orig")" && sudo mv "$f" "$orig"; }; n=$((n+1)); echo "restored $orig"; fi
   done < "$last/manifest.tsv"
   echo "$n font(s) restored"
   command -v fc-cache >/dev/null && fc-cache -f >/dev/null 2>&1 || true
@@ -100,14 +105,52 @@ if [ "$CLEANUP" = 1 ]; then
       *)      SCANS=("${XDG_DATA_HOME:-$HOME/.local/share}/fonts" "$HOME/.fonts") ;;
     esac
   fi
-  FOUND="${TMPDIR:-/tmp}/edits-cleanup.$$"
-  python3 - "$DEST" "${SCANS[@]}" > "$FOUND" <<'PYEOF'
+  if [ "$SYSTEM" = 1 ]; then
+    case "$(uname -s)" in
+      Darwin) SCANS+=("/Library/Fonts" "/System/Library/Fonts" "/System/Library/Fonts/Supplemental") ;;
+      *)      SCANS+=("/usr/share/fonts" "/usr/local/share/fonts") ;;
+    esac
+  fi
+  FOUND="${TMPDIR:-/tmp}/edits-cleanup.$$"; LIST="${TMPDIR:-/tmp}/edits-useless.$$"
+  section USELESS > "$LIST"
+  python3 - "$DEST" "$LIST" "${SCANS[@]}" > "$FOUND" <<'PYEOF'
 import os, struct, sys, re
-dest = os.path.realpath(sys.argv[1]); roots = sys.argv[2:]
-SYMBOL_NAMES = re.compile(r"wingding|webding|dingbat|zapf|\bsymbol\b|ms outlook|marlett|bookshelf symbol|mt extra", re.I)
-SCRIPT_NAMES = re.compile(r"devanagari|bengali|bangla|gujarati|gurmukhi|kannada|malayalam|oriya|odia|tamil|telugu|sinhala|thai|khmer|lao|myanmar|tibetan|ethiopic|armenian|georgian|hebrew|arabic|\b(cjk|sc|tc|hk|jp|kr)\b|gothic a1|nanum|kosugi|zen (antique|kaku|kurenaido|old)|mincho|hiragino|ming|simsun|simhei|batang|gulim|malgun|meiryo|yu gothic", re.I)
+dest = os.path.realpath(sys.argv[1]); listfile = sys.argv[2]; roots = sys.argv[3:]
+_sym, _scr = [], []
+for line in open(listfile):
+    line = line.strip()
+    if not line or line.startswith("#") or "|" not in line: continue
+    k, rx = line.split("|", 1); (_sym if k == "symbol" else _scr).append(rx)
+SYMBOL_NAMES = re.compile("|".join(_sym) or "$^", re.I)
+SCRIPT_NAMES = re.compile("|".join(_scr) or "$^", re.I)
 def u16(b,o): return struct.unpack(">H", b[o:o+2])[0]
 def u32(b,o): return struct.unpack(">I", b[o:o+4])[0]
+def has_a(d, off, ln):
+    cnt = u16(d, off+2); res = None
+    for i in range(cnt):
+        pid, eid, so = u16(d, off+4+8*i), u16(d, off+6+8*i), u32(d, off+8+8*i); o = off + so
+        if (pid, eid) not in ((3,1),(3,10),(0,3),(0,4),(0,0),(0,1),(0,2),(1,0)): continue
+        try:
+            f = u16(d, o)
+            if f == 4:
+                sc = u16(d, o+6)//2; ends = o+14; starts = o+16+2*sc
+                for k in range(sc):
+                    if u16(d, starts+2*k) <= 0x41 <= u16(d, ends+2*k): return True
+                res = False
+            elif f == 12:
+                for k in range(u32(d, o+12)):
+                    g = o+16+12*k
+                    if u32(d, g) <= 0x41 <= u32(d, g+4): return True
+                res = False
+            elif f == 6:
+                fc, ec = u16(d, o+6), u16(d, o+8)
+                if fc <= 0x41 < fc+ec: return True
+                res = False
+            elif f == 0:
+                if d[o+6+0x41] != 0: return True
+                res = False
+        except Exception: pass
+    return res
 def inspect(path):
     with open(path, "rb") as fh: d = fh.read()
     base = u32(d, 12) if d[:4] == b"ttcf" else 0
@@ -130,9 +173,12 @@ def inspect(path):
         if ln >= 46: flags["latin"] = bool(u32(d, off+42) & 1); flags["panose_symbol"] = d[off+32] == 5
     if "cmap" in t:
         off, ln = t["cmap"]; cnt = u16(d, off+2)
+        a = has_a(d, off, ln)
+        if a is not None: flags["latin"] = a
         subs = [(u16(d, off+4+8*i), u16(d, off+6+8*i)) for i in range(cnt)]
         flags["symbol_cmap"] = (3, 0) in subs and not any(s in subs for s in [(3,1),(3,10),(0,3),(0,4),(0,1),(0,0),(1,0)])
     return fam, flags
+seen = set()
 for root in roots:
     root = os.path.realpath(os.path.expanduser(root))
     if not os.path.isdir(root): continue
@@ -141,25 +187,36 @@ for root in roots:
         for f in fn:
             if not f.lower().endswith((".ttf", ".otf", ".ttc")): continue
             p = os.path.join(dp, f)
+            if p in seen or re.search("emoji", f, re.I): continue
+            seen.add(p)
             try: r = inspect(p)
             except Exception: continue
             if not r: continue
             fam, fl = r; why = None
+            if fam.startswith(".") or f.startswith("."): continue
             if fl.get("symbol_cmap") or fl.get("panose_symbol") or SYMBOL_NAMES.search(fam) or SYMBOL_NAMES.search(f): why = "symbol/dingbat"
             elif fl.get("latin") is False: why = "no Latin coverage"
             elif SCRIPT_NAMES.search(fam) or SCRIPT_NAMES.search(os.path.splitext(f)[0]): why = "non-Latin script family"
             if why: print(p + "\t" + why + " (" + (fam or "?") + ")")
 PYEOF
-  N=$(grep -c . "$FOUND" || true)
-  if [ "$N" = 0 ]; then echo "cleanup: no useless fonts found in: ${SCANS[*]}"; rm -f "$FOUND"; exit 0; fi
+  if [ "$(grep -c . "$FOUND" || true)" = 0 ] && [ "$SYSTEM" = 0 ]; then echo "cleanup: no useless fonts found in: ${SCANS[*]}"; rm -f "$FOUND" "$LIST"; exit 0; fi
+  PROT="${TMPDIR:-/tmp}/edits-protected.$$"; : > "$PROT"
+  if [ "$(uname -s)" = Darwin ]; then grep -E '^/System/' "$FOUND" > "$PROT" || true; grep -vE '^/System/' "$FOUND" > "$FOUND.2" || true; mv "$FOUND.2" "$FOUND"; fi
+  NP=$(grep -c . "$PROT" || true); N=$(grep -c . "$FOUND" || true)
+  if [ "$NP" != 0 ]; then
+    echo "protected by macOS (SIP, cannot be removed, $NP file(s)); disable in Font Book instead:"
+    cut -f1,2 "$PROT" | sed 's#^#  #'
+  fi
+  if [ "$N" = 0 ]; then echo "cleanup: nothing removable found"; rm -f "$FOUND" "$PROT" "$LIST"; exit 0; fi
   echo "cleanup: $N useless font file(s) found:"; cut -f1,2 "$FOUND" | sed 's#^#  #'
-  if [ "$DRY" = 1 ]; then echo "(dry run, nothing moved)"; rm -f "$FOUND"; exit 0; fi
+  if [ "$DRY" = 1 ]; then echo "(dry run, nothing moved)"; rm -f "$FOUND" "$PROT" "$LIST"; exit 0; fi
   if [ "$YES" != 1 ]; then printf 'Move these to %s? [y/N] ' "$BACKUP_ROOT"; read -r a </dev/tty || a=n; [ "$a" = y ] || [ "$a" = Y ] || { echo aborted; rm -f "$FOUND"; exit 1; }; fi
   B="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)"; mkdir -p "$B/files"; cp "$FOUND" "$B/manifest.tsv"
   while IFS="$(printf '\t')" read -r f reason; do
-    mv "$f" "$B/files/$(printf '%s' "$f" | sed 's#/#__#g')" && :
+    t="$B/files/$(printf '%s' "$f" | sed 's#/#__#g')"
+    mv "$f" "$t" 2>/dev/null || sudo mv "$f" "$t" || echo "could not move $f" >&2
   done < "$FOUND"
-  rm -f "$FOUND"
+  rm -f "$FOUND" "$PROT" "$LIST"
   echo "moved $N file(s) to $B  (undo with --restore-cleanup)"
   command -v fc-cache >/dev/null && fc-cache -f >/dev/null 2>&1 || true
   exit 0
@@ -232,6 +289,7 @@ command -v fc-cache >/dev/null && fc-cache -f "$DEST" >/dev/null 2>&1 && echo "f
 echo "Done. Restart DaVinci Resolve / other editors to pick up the fonts."
 [ "$FAIL" = 0 ]
 exit $?
+: <<'__EDITS_DATA__'
 __EXTRAS__
 open|binggrae-samanco|zip|https://www.bing.co.kr/font/BinggraeSamanco_TTF.zip
 open|edu-qld-hand|file|https://fonts.gstatic.com/s/eduqldhand/v3/d6lakaOkTtjy2QhuzWtup1rW3NCQVvjKPjPjngAUeRs.ttf
@@ -681,3 +739,39 @@ ofl/staatliches/Staatliches-Regular.ttf
 ofl/titanone/TitanOne-Regular.ttf
 ofl/unifrakturcook/UnifrakturCook-Bold.ttf
 ofl/unifrakturmaguntia/UnifrakturMaguntia-Book.ttf
+
+__USELESS__
+# kind|regex  (case-insensitive, matched against the font family name and the file name)
+# --- symbol / dingbat / ornament / math-symbol fonts: never useful for UI, documents or video text
+symbol|wingdings?
+symbol|webdings?
+symbol|zapf ?dingbats?
+symbol|\bdingbats?\b
+symbol|marlett
+symbol|\bmt extra\b
+symbol|ms outlook
+symbol|bookshelf symbol
+symbol|opensymbol
+symbol|\bapple braille\b
+symbol|bodoni ornaments
+symbol|hoefler text ornaments
+symbol|stix(int|siz|nonuni|var)|stix two math
+symbol|^symbol$|^symbol\b.*(regular|std)?$
+# --- script-only families: no useful Latin for Instagram / video text
+script|devanagari|itf devanagari
+script|bangla|bengali
+script|gujarati
+script|gurmukhi
+script|kannada
+script|malayalam
+script|oriya|odia
+script|sinhala
+script|tamil
+script|telugu
+script|\bthai\b|\bkhmer\b|\blao\b|myanmar|tibetan|ethiopic|kokonor
+script|mshtakan|armenian|georgian
+script|diwan (kufi|thuluth)|baghdad|farah|nadeem|euphemia
+script|\b(cjk|sc|tc|hk|jp|kr)\b
+script|gothic a1|nanum|kosugi|zen (antique|kaku|kurenaido|old)|mincho|hiragino|\bming\b|simsun|simhei|batang|gulim|malgun|meiryo|yu gothic
+script|lohit
+__EDITS_DATA__
