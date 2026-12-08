@@ -66,7 +66,7 @@ missing=""; for c in jq openssl zsh; do command -v "$c" >/dev/null || missing="$
 if [ -f "$CLIJSON" ] && ! jq empty "$CLIJSON" 2>/dev/null; then
   echo "$CLIJSON is not plain JSON (comments?). Nothing changed. Add \"$PLUGIN\" to \"plugins\" by hand and re-run with --cli-json /dev/null" >&2; exit 1
 fi
-command -v opencode >/dev/null || [ -x "$HOME/.opencode/bin/opencode" ] || say "! opencode not found on PATH (it must be on PATH when your shell starts)"
+command -v opencode >/dev/null || [ -x "$HOME/.opencode/bin/opencode" ] || zsh -lic 'command -v opencode' >/dev/null 2>&1 || say "! opencode not found on PATH (it must be on PATH when your shell starts)"
 
 say "Installing opencode tab restore"
 say "- writing $DEST"
@@ -86,7 +86,10 @@ cat > "$DEST/oc-tabs.zsh" <<'OC_TAB_EOF'
 
 export OC_TAB_DIR="${OC_TAB_DIR:-$HOME/.local/state/opencode-tabs}"
 
-_oc_boot_id() { cat /proc/sys/kernel/random/boot_id 2>/dev/null }
+_oc_boot_id() {   # changes on every reboot (Linux and macOS)
+  if [[ -r /proc/sys/kernel/random/boot_id ]]; then cat /proc/sys/kernel/random/boot_id
+  else sysctl -n kern.boottime 2>/dev/null | cksum | cut -d' ' -f1; fi
+}
 
 _oc_run() {   # $1 = session id, rest = extra opencode args
   local id=$1; shift
@@ -114,7 +117,7 @@ oc_restore() {
     [[ $cwd == "$PWD" ]] || continue
     pid=$(jq -r '.pid' "$f"); boot=$(jq -r '.boot' "$f")
     # still owned by a live tab of this boot? then it is not ours to take
-    [[ $boot == "$(_oc_boot_id)" && -d /proc/$pid ]] && continue
+    [[ $boot == "$(_oc_boot_id)" ]] && kill -0 "$pid" 2>/dev/null && continue
     sid=$(jq -r '.sessionID' "$f")
     mv "$f" "$f.claimed" 2>/dev/null || continue   # atomic: two tabs can't claim the same one
     rm -f "$f.claimed"

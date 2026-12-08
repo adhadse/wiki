@@ -18,7 +18,7 @@ This setup makes each restored tab reopen the **exact opencode session it had**,
 
 ## Requirements
 
-- zsh, `jq`, `openssl`
+- zsh, `jq`, `openssl` (Linux and macOS)
 - opencode **V2** (the plugin uses the V2 TUI plugin API; V1 plugins will not load)
 - Warp with **Settings → Features → Session → Restore windows, tabs, and panes on startup** enabled
 
@@ -71,7 +71,10 @@ Save as `~/.config/opencode/tab-restore/oc-tabs.zsh`:
 
 export OC_TAB_DIR="${OC_TAB_DIR:-$HOME/.local/state/opencode-tabs}"
 
-_oc_boot_id() { cat /proc/sys/kernel/random/boot_id 2>/dev/null }
+_oc_boot_id() {   # changes on every reboot (Linux and macOS)
+  if [[ -r /proc/sys/kernel/random/boot_id ]]; then cat /proc/sys/kernel/random/boot_id
+  else sysctl -n kern.boottime 2>/dev/null | cksum | cut -d' ' -f1; fi
+}
 
 _oc_run() {   # $1 = session id, rest = extra opencode args
   local id=$1; shift
@@ -99,7 +102,7 @@ oc_restore() {
     [[ $cwd == "$PWD" ]] || continue
     pid=$(jq -r '.pid' "$f"); boot=$(jq -r '.boot' "$f")
     # still owned by a live tab of this boot? then it is not ours to take
-    [[ $boot == "$(_oc_boot_id)" && -d /proc/$pid ]] && continue
+    [[ $boot == "$(_oc_boot_id)" ]] && kill -0 "$pid" 2>/dev/null && continue
     sid=$(jq -r '.sessionID' "$f")
     mv "$f" "$f.claimed" 2>/dev/null || continue   # atomic: two tabs can't claim the same one
     rm -f "$f.claimed"
@@ -199,6 +202,22 @@ Seven tabs: four live sessions in one directory (one switched with `/new`), one 
 | Clean-quit tab and plain shell | stayed plain shells |
 | Duplicates | none |
 | New tab in a directory with live sessions | no session stolen |
+
+### macOS
+
+Also tested on macOS 27 (Apple Silicon) with real opencode v2.4.2 and the stock bash 3.2 / BSD tools:
+
+| Check | Result |
+| --- | --- |
+| `oc` starts `opencode -s <id>` and records it | passed |
+| Terminal hang-up (what a reboot does) | process gone, tracking file kept |
+| New shell in the same directory | resumed the **same** session id with nothing typed |
+| Clean quit | tracking file deleted |
+| Installer: dry-run, re-run, `--uninstall` on copies of a real `.zshrc` / `cli.json` | no-op, idempotent, byte-identical restore |
+| Restore logic (12 checks incl. live tab not stolen, previous-boot file claimed) | all passed on Linux and macOS |
+
+!!! note "macOS fix"
+    Early versions checked tab liveness through `/proc`, which does not exist on macOS, so a new tab could take over a live session there. The script now uses `kill -0` for liveness and `kern.boottime` for the boot id. Re-run the installer to update.
 
 !!! warning "Not verified inside Warp itself"
     Warp's first-run flow requires signing in, so Warp's own restore could not be exercised in the sandbox. The script only needs a restored tab to start a shell in the right directory with `TERM_PROGRAM=WarpTerminal` (confirmed on a real Warp shell), which is what Warp's tab restore produces in daily use (tabs come back in their directories). Ptyxis starts restored tabs lazily, when first selected; if Warp does the same, background tabs resume as you visit them.
