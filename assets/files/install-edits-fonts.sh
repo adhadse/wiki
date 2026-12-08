@@ -18,13 +18,23 @@
 #   --from-drive REMOTE:path  install from an rclone backup (e.g. gdrive:edits-fonts) instead
 #                             of downloading from the original sources (needs rclone)
 #
+# Maintenance actions (each runs on its own and exits):
+#   --prune            remove files in the edits-fonts folder that are no longer in the list
+#   --cleanup          find USELESS fonts in your own font folders (symbol/dingbat fonts such
+#                      as Wingdings, and non-Latin-script fonts: Devanagari, Bengali, Tamil, Thai,
+#                      CJK, ...) and MOVE them to a backup folder. Nothing is deleted.
+#                      Never touches system fonts or the edits-fonts folder. Use --dry-run first.
+#   --restore-cleanup  move the last cleanup back to where it came from
+#   --scan DIR         extra folder for --cleanup to scan (repeatable); --yes skips the prompt
+#
 # Usage: install-edits-fonts.sh [--include-personal] [--from-drive REMOTE:path]
 #                               [--dry-run] [--uninstall] [--dest DIR] [--jobs N]
+#                               [--prune | --cleanup | --restore-cleanup] [--scan DIR] [--yes]
 set -euo pipefail
 
 BASE="https://raw.githubusercontent.com/google/fonts/main"
 UA="Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0"
-JOBS=8; DRY=0; UNINSTALL=0; PERSONAL=0; DRIVE=""
+JOBS=8; DRY=0; UNINSTALL=0; PERSONAL=0; DRIVE=""; PRUNE=0; CLEANUP=0; RESTORE=0; YES=0; SCANS=()
 case "$(uname -s)" in
   Darwin) DEST="$HOME/Library/Fonts/edits-fonts" ;;
   *)      DEST="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/edits-fonts" ;;
@@ -33,15 +43,127 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --include-personal) PERSONAL=1 ;;
     --from-drive) DRIVE="$2"; shift ;;
+    --prune) PRUNE=1 ;;
+    --cleanup) CLEANUP=1 ;;
+    --restore-cleanup) RESTORE=1 ;;
+    --scan) SCANS+=("$2"); shift ;;
+    --yes|-y) YES=1 ;;
     --dry-run) DRY=1 ;;
     --uninstall) UNINSTALL=1 ;;
     --dest) DEST="$2"; shift ;;
     --jobs) JOBS="$2"; shift ;;
-    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
 done
+
+section() { awk -v s="$1" '$0=="__"s"__"{f=1;next} /^__[A-Z]+__$/{f=0} f' "$0"; }
+BACKUP_ROOT="${EDITS_FONTS_BACKUP:-$HOME/.edits-fonts-cleanup}"
+
+if [ "$PRUNE" = 1 ]; then
+  [ -d "$DEST" ] || { echo "nothing to prune: $DEST does not exist"; exit 0; }
+  { { section GOOGLE; section SUBS; } | sed 's#.*/##; s/[][]/_/g' | sort -u | sed 's#^#f|#'
+    section EXTRAS | cut -d'|' -f2 | sort -u | sed 's#^#d|extra-#'; } > "${TMPDIR:-/tmp}/edits-keep.$$"
+  n=0
+  for entry in "$DEST"/*; do
+    [ -e "$entry" ] || continue; b=$(basename "$entry")
+    if [ -d "$entry" ]; then k="d|$b"; else k="f|$b"; fi
+    if ! grep -qxF "$k" "${TMPDIR:-/tmp}/edits-keep.$$"; then
+      n=$((n+1)); echo "stale: $b"; [ "$DRY" = 1 ] || rm -rf "$entry"
+    fi
+  done
+  rm -f "${TMPDIR:-/tmp}/edits-keep.$$"
+  echo "$n stale entr$([ $n = 1 ] && echo y || echo ies)$([ "$DRY" = 1 ] && echo ' (dry run, nothing removed)' || echo ' removed')"
+  command -v fc-cache >/dev/null && fc-cache -f "$DEST" >/dev/null 2>&1 || true
+  exit 0
+fi
+
+if [ "$RESTORE" = 1 ]; then
+  last=$(ls -1d "$BACKUP_ROOT"/*/ 2>/dev/null | sort | tail -1 || true)
+  [ -n "$last" ] || { echo "no cleanup backup found in $BACKUP_ROOT"; exit 1; }
+  echo "restoring from $last"; n=0
+  while IFS="$(printf '\t')" read -r orig reason; do
+    [ -n "$orig" ] || continue; f="$last/files/$(printf '%s' "$orig" | sed 's#/#__#g')"
+    if [ -e "$f" ]; then mkdir -p "$(dirname "$orig")"; mv "$f" "$orig"; n=$((n+1)); echo "restored $orig"; fi
+  done < "$last/manifest.tsv"
+  echo "$n font(s) restored"
+  command -v fc-cache >/dev/null && fc-cache -f >/dev/null 2>&1 || true
+  exit 0
+fi
+
+if [ "$CLEANUP" = 1 ]; then
+  command -v python3 >/dev/null || { echo "python3 is required for --cleanup" >&2; exit 1; }
+  if [ ${#SCANS[@]} -eq 0 ]; then
+    case "$(uname -s)" in
+      Darwin) SCANS=("$HOME/Library/Fonts") ;;
+      *)      SCANS=("${XDG_DATA_HOME:-$HOME/.local/share}/fonts" "$HOME/.fonts") ;;
+    esac
+  fi
+  FOUND="${TMPDIR:-/tmp}/edits-cleanup.$$"
+  python3 - "$DEST" "${SCANS[@]}" > "$FOUND" <<'PYEOF'
+import os, struct, sys, re
+dest = os.path.realpath(sys.argv[1]); roots = sys.argv[2:]
+SYMBOL_NAMES = re.compile(r"wingding|webding|dingbat|zapf|\bsymbol\b|ms outlook|marlett|bookshelf symbol|mt extra", re.I)
+SCRIPT_NAMES = re.compile(r"devanagari|bengali|bangla|gujarati|gurmukhi|kannada|malayalam|oriya|odia|tamil|telugu|sinhala|thai|khmer|lao|myanmar|tibetan|ethiopic|armenian|georgian|hebrew|arabic|\b(cjk|sc|tc|hk|jp|kr)\b|gothic a1|nanum|kosugi|zen (antique|kaku|kurenaido|old)|mincho|hiragino|ming|simsun|simhei|batang|gulim|malgun|meiryo|yu gothic", re.I)
+def u16(b,o): return struct.unpack(">H", b[o:o+2])[0]
+def u32(b,o): return struct.unpack(">I", b[o:o+4])[0]
+def inspect(path):
+    with open(path, "rb") as fh: d = fh.read()
+    base = u32(d, 12) if d[:4] == b"ttcf" else 0
+    n = u16(d, base+4); t = {}
+    for i in range(n):
+        o = base + 12 + 16*i; t[d[o:o+4].decode("latin1")] = (u32(d, o+8), u32(d, o+12))
+    fam = ""
+    if "name" in t:
+        off, ln = t["name"]; cnt = u16(d, off+2); so = off + u16(d, off+4)
+        for i in range(cnt):
+            r = off + 6 + 12*i; pid, eid, lid, nid, l, o2 = [u16(d, r+2*k) for k in range(6)]
+            if nid in (1, 16):
+                raw = d[so+o2: so+o2+l]
+                try: txt = raw.decode("utf-16-be") if pid in (0, 3) else raw.decode("latin1")
+                except Exception: continue
+                if nid == 16 or not fam: fam = txt
+    flags = {}
+    if "OS/2" in t:
+        off, ln = t["OS/2"]; ver = u16(d, off)
+        if ln >= 46: flags["latin"] = bool(u32(d, off+42) & 1); flags["panose_symbol"] = d[off+32] == 5
+    if "cmap" in t:
+        off, ln = t["cmap"]; cnt = u16(d, off+2)
+        subs = [(u16(d, off+4+8*i), u16(d, off+6+8*i)) for i in range(cnt)]
+        flags["symbol_cmap"] = (3, 0) in subs and not any(s in subs for s in [(3,1),(3,10),(0,3),(0,4),(0,1),(0,0),(1,0)])
+    return fam, flags
+for root in roots:
+    root = os.path.realpath(os.path.expanduser(root))
+    if not os.path.isdir(root): continue
+    for dp, dn, fn in os.walk(root):
+        if os.path.realpath(dp).startswith(dest) or "edits-fonts" in dp.split(os.sep): dn[:] = []; continue
+        for f in fn:
+            if not f.lower().endswith((".ttf", ".otf", ".ttc")): continue
+            p = os.path.join(dp, f)
+            try: r = inspect(p)
+            except Exception: continue
+            if not r: continue
+            fam, fl = r; why = None
+            if fl.get("symbol_cmap") or fl.get("panose_symbol") or SYMBOL_NAMES.search(fam) or SYMBOL_NAMES.search(f): why = "symbol/dingbat"
+            elif fl.get("latin") is False: why = "no Latin coverage"
+            elif SCRIPT_NAMES.search(fam) or SCRIPT_NAMES.search(os.path.splitext(f)[0]): why = "non-Latin script family"
+            if why: print(p + "\t" + why + " (" + (fam or "?") + ")")
+PYEOF
+  N=$(grep -c . "$FOUND" || true)
+  if [ "$N" = 0 ]; then echo "cleanup: no useless fonts found in: ${SCANS[*]}"; rm -f "$FOUND"; exit 0; fi
+  echo "cleanup: $N useless font file(s) found:"; cut -f1,2 "$FOUND" | sed 's#^#  #'
+  if [ "$DRY" = 1 ]; then echo "(dry run, nothing moved)"; rm -f "$FOUND"; exit 0; fi
+  if [ "$YES" != 1 ]; then printf 'Move these to %s? [y/N] ' "$BACKUP_ROOT"; read -r a </dev/tty || a=n; [ "$a" = y ] || [ "$a" = Y ] || { echo aborted; rm -f "$FOUND"; exit 1; }; fi
+  B="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)"; mkdir -p "$B/files"; cp "$FOUND" "$B/manifest.tsv"
+  while IFS="$(printf '\t')" read -r f reason; do
+    mv "$f" "$B/files/$(printf '%s' "$f" | sed 's#/#__#g')" && :
+  done < "$FOUND"
+  rm -f "$FOUND"
+  echo "moved $N file(s) to $B  (undo with --restore-cleanup)"
+  command -v fc-cache >/dev/null && fc-cache -f >/dev/null 2>&1 || true
+  exit 0
+fi
 
 if [ "$UNINSTALL" = 1 ]; then
   [ -d "$DEST" ] && rm -rf "$DEST" && echo "removed $DEST"
@@ -62,7 +184,6 @@ if [ -n "$DRIVE" ]; then
 fi
 
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
-section() { awk -v s="$1" '$0=="__"s"__"{f=1;next} /^__[A-Z]+__$/{f=0} f' "$0"; }
 EXTRAS=$(section EXTRAS | awk -F'|' -v p="$PERSONAL" '$1=="open"||(p==1&&$1=="personal")')
 gfiles() { { section GOOGLE; section SUBS; } | sort -u; }
 NG=$(gfiles | wc -l | tr -d ' '); NE=$(printf '%s\n' "$EXTRAS" | grep -c . || true)
