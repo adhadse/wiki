@@ -5,6 +5,8 @@
 #
 # Tiers
 #   google    (default)            ~190 families from Google Fonts (open licences)
+#   substitutes (default)          free lookalikes (Google Fonts) for the paid / unidentifiable
+#                                  Edits fonts; see the wiki table "Edits font -> substitute"
 #   open      (default)            non-Google fonts that are open / free for commercial use
 #   personal  (--include-personal) demo or "free for personal use" fonts from the original
 #                                  distributor. YOU are responsible for the licence: do not
@@ -13,13 +15,16 @@
 # for the list with purchase links. Bengali/Gujarati/Kannada/Tamil/Thai/CJK-only
 # families are intentionally skipped.
 #
-# Usage: install-edits-fonts.sh [--include-personal] [--dry-run] [--uninstall]
-#                               [--dest DIR] [--jobs N]
+#   --from-drive REMOTE:path  install from an rclone backup (e.g. gdrive:edits-fonts) instead
+#                             of downloading from the original sources (needs rclone)
+#
+# Usage: install-edits-fonts.sh [--include-personal] [--from-drive REMOTE:path]
+#                               [--dry-run] [--uninstall] [--dest DIR] [--jobs N]
 set -euo pipefail
 
 BASE="https://raw.githubusercontent.com/google/fonts/main"
 UA="Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0"
-JOBS=8; DRY=0; UNINSTALL=0; PERSONAL=0
+JOBS=8; DRY=0; UNINSTALL=0; PERSONAL=0; DRIVE=""
 case "$(uname -s)" in
   Darwin) DEST="$HOME/Library/Fonts/edits-fonts" ;;
   *)      DEST="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/edits-fonts" ;;
@@ -27,11 +32,12 @@ esac
 while [ $# -gt 0 ]; do
   case "$1" in
     --include-personal) PERSONAL=1 ;;
+    --from-drive) DRIVE="$2"; shift ;;
     --dry-run) DRY=1 ;;
     --uninstall) UNINSTALL=1 ;;
     --dest) DEST="$2"; shift ;;
     --jobs) JOBS="$2"; shift ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -43,10 +49,23 @@ if [ "$UNINSTALL" = 1 ]; then
   exit 0
 fi
 
+if [ -n "$DRIVE" ]; then
+  command -v rclone >/dev/null || { echo "rclone is required for --from-drive" >&2; exit 1; }
+  tiers="google substitutes open"; [ "$PERSONAL" = 1 ] && tiers="$tiers personal-use"
+  echo "Installing from $DRIVE ($tiers) -> $DEST"
+  [ "$DRY" = 1 ] && { for t in $tiers; do rclone ls "$DRIVE/$t" 2>/dev/null | wc -l | xargs echo "$t files:"; done; exit 0; }
+  mkdir -p "$DEST"
+  for t in $tiers; do rclone copy "$DRIVE/$t" "$DEST" --transfers "$JOBS" --ignore-existing --include '*.ttf' --include '*.otf' --include '*.TTF' --include '*.OTF'; done
+  command -v fc-cache >/dev/null && fc-cache -f "$DEST" >/dev/null 2>&1 && echo "font cache refreshed"
+  echo "Done. Restart DaVinci Resolve / other editors to pick up the fonts."
+  exit 0
+fi
+
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
 section() { awk -v s="$1" '$0=="__"s"__"{f=1;next} /^__[A-Z]+__$/{f=0} f' "$0"; }
 EXTRAS=$(section EXTRAS | awk -F'|' -v p="$PERSONAL" '$1=="open"||(p==1&&$1=="personal")')
-NG=$(section GOOGLE | wc -l | tr -d ' '); NE=$(printf '%s\n' "$EXTRAS" | grep -c . || true)
+gfiles() { { section GOOGLE; section SUBS; } | sort -u; }
+NG=$(gfiles | wc -l | tr -d ' '); NE=$(printf '%s\n' "$EXTRAS" | grep -c . || true)
 echo "Edits fonts: $NG Google files + $NE extra packages (personal-use tier: $([ $PERSONAL = 1 ] && echo ON || echo off)) -> $DEST"
 if [ "$DRY" = 1 ]; then printf '%s\n' "$EXTRAS" | cut -d'|' -f1,2; echo "(dry run, nothing downloaded)"; exit 0; fi
 mkdir -p "$DEST"
@@ -79,7 +98,7 @@ EOF
 }
 export -f fetch_google fetch_extra
 
-R1=$(section GOOGLE | xargs -P "$JOBS" -I{} bash -c 'fetch_google "$@"' _ {} "$DEST" "$BASE")
+R1=$(gfiles | xargs -P "$JOBS" -I{} bash -c 'fetch_google "$@"' _ {} "$DEST" "$BASE")
 R2=""
 [ -n "$EXTRAS" ] && R2=$(printf '%s\n' "$EXTRAS" | xargs -P 4 -I{} bash -c 'fetch_extra "$@"' _ {} "$DEST" "$UA")
 R="$R1
@@ -468,3 +487,76 @@ ufl/ubuntu/Ubuntu-Medium.ttf
 ufl/ubuntu/Ubuntu-MediumItalic.ttf
 ufl/ubuntu/Ubuntu-Regular.ttf
 ufl/ubuntucondensed/UbuntuCondensed-Regular.ttf
+__SUBS__
+apache/chewy/Chewy-Regular.ttf
+apache/permanentmarker/PermanentMarker-Regular.ttf
+apache/syncopate/Syncopate-Bold.ttf
+apache/syncopate/Syncopate-Regular.ttf
+apache/yellowtail/Yellowtail-Regular.ttf
+ofl/alfaslabone/AlfaSlabOne-Regular.ttf
+ofl/almendradisplay/AlmendraDisplay-Regular.ttf
+ofl/amaticsc/AmaticSC-Bold.ttf
+ofl/amaticsc/AmaticSC-Regular.ttf
+ofl/barlowcondensed/BarlowCondensed-Black.ttf
+ofl/barlowcondensed/BarlowCondensed-BlackItalic.ttf
+ofl/barlowcondensed/BarlowCondensed-Bold.ttf
+ofl/barlowcondensed/BarlowCondensed-BoldItalic.ttf
+ofl/barlowcondensed/BarlowCondensed-ExtraBold.ttf
+ofl/barlowcondensed/BarlowCondensed-ExtraBoldItalic.ttf
+ofl/barlowcondensed/BarlowCondensed-ExtraLight.ttf
+ofl/barlowcondensed/BarlowCondensed-ExtraLightItalic.ttf
+ofl/barlowcondensed/BarlowCondensed-Italic.ttf
+ofl/barlowcondensed/BarlowCondensed-Light.ttf
+ofl/barlowcondensed/BarlowCondensed-LightItalic.ttf
+ofl/barlowcondensed/BarlowCondensed-Medium.ttf
+ofl/barlowcondensed/BarlowCondensed-MediumItalic.ttf
+ofl/barlowcondensed/BarlowCondensed-Regular.ttf
+ofl/barlowcondensed/BarlowCondensed-SemiBold.ttf
+ofl/barlowcondensed/BarlowCondensed-SemiBoldItalic.ttf
+ofl/barlowcondensed/BarlowCondensed-Thin.ttf
+ofl/barlowcondensed/BarlowCondensed-ThinItalic.ttf
+ofl/bellefair/Bellefair-Regular.ttf
+ofl/blackopsone/BlackOpsOne-Regular.ttf
+ofl/boogaloo/Boogaloo-Regular.ttf
+ofl/bungeeinline/BungeeInline-Regular.ttf
+ofl/caveatbrush/CaveatBrush-Regular.ttf
+ofl/chango/Chango-Regular.ttf
+ofl/cinzeldecorative/CinzelDecorative-Black.ttf
+ofl/cinzeldecorative/CinzelDecorative-Bold.ttf
+ofl/cinzeldecorative/CinzelDecorative-Regular.ttf
+ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf
+ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf
+ofl/figtree/Figtree-Italic[wght].ttf
+ofl/figtree/Figtree[wght].ttf
+ofl/fredoka/Fredoka[wdth,wght].ttf
+ofl/gildadisplay/GildaDisplay-Regular.ttf
+ofl/greatvibes/GreatVibes-Regular.ttf
+ofl/herrvonmuellerhoff/HerrVonMuellerhoff-Regular.ttf
+ofl/italiana/Italiana-Regular.ttf
+ofl/italianno/Italianno-Regular.ttf
+ofl/kaushanscript/KaushanScript-Regular.ttf
+ofl/lilitaone/LilitaOne-Regular.ttf
+ofl/londrinaoutline/LondrinaOutline-Regular.ttf
+ofl/marcellus/Marcellus-Regular.ttf
+ofl/mrssaintdelafield/MrsSaintDelafield-Regular.ttf
+ofl/nothingyoucoulddo/NothingYouCouldDo.ttf
+ofl/pinyonscript/PinyonScript-Regular.ttf
+ofl/playball/Playball-Regular.ttf
+ofl/poiretone/PoiretOne-Regular.ttf
+ofl/rammettoone/RammettoOne-Regular.ttf
+ofl/reeniebeanie/ReenieBeanie.ttf
+ofl/rubikdistressed/RubikDistressed-Regular.ttf
+ofl/rubikglitch/RubikGlitch-Regular.ttf
+ofl/rubikmonoone/RubikMonoOne-Regular.ttf
+ofl/russoone/RussoOne-Regular.ttf
+ofl/sigmar/Sigmar-Regular.ttf
+ofl/sniglet/Sniglet-ExtraBold.ttf
+ofl/sniglet/Sniglet-Regular.ttf
+ofl/spacemono/SpaceMono-Bold.ttf
+ofl/spacemono/SpaceMono-BoldItalic.ttf
+ofl/spacemono/SpaceMono-Italic.ttf
+ofl/spacemono/SpaceMono-Regular.ttf
+ofl/staatliches/Staatliches-Regular.ttf
+ofl/titanone/TitanOne-Regular.ttf
+ofl/unifrakturcook/UnifrakturCook-Bold.ttf
+ofl/unifrakturmaguntia/UnifrakturMaguntia-Book.ttf
