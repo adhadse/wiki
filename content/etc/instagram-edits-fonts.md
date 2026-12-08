@@ -32,8 +32,8 @@ Restart DaVinci Resolve (or any editor) afterwards. Other options: `--dest DIR`,
 | Google Fonts | default | 189 | OFL / Apache / UFL |
 | Open / free for commercial use | default | 5 | see below |
 | Free for personal use / demo | `--include-personal` | 28 | **you** must respect the licence: fine for personal projects, buy a licence for paid or commercial work |
-| Paid | not installable | 77 | commercial licence required |
-| Unidentified or Instagram-exclusive | not installable | 12 | no public download |
+| Paid | not installable (free substitute installed) | 77 | commercial licence required |
+| Unidentified or Instagram-exclusive | not installable (free substitute installed) | 12 | no public download |
 
 !!! warning "Personal-use fonts"
     The `--include-personal` tier downloads free-for-personal-use or demo versions straight from the original distributor (dafont, 1001fonts, the foundry). Many are cut-down demos (limited glyphs or one weight) and are **not licensed for commercial video work**. Leave the flag off for client or monetised content.
@@ -212,6 +212,111 @@ These are commercial typefaces Instagram licensed for Edits. Buy them from the f
 
 ??? note "Google families installed (189)"
     Aboreto, Aguafina Script, Akronim, Albert Sans, Alkatra, Alumni Sans, Anek Latin, Anton, Archivo Black, Arima, Asset, Bad Script, Bakbak One, Baloo 2, Balthazar, Bangers, Barrio, Bebas Neue, Bigshot One, Bodoni Moda, Bona Nova SC, Bowlby One, Bungee, Catamaran, Caveat, Chakra Petch, Chela One, Cherry Bomb One, Chivo, Chonburi, Cinzel, Climate Crisis, Coiny, Comfortaa, Comic Relief, Cormorant, Cormorant Infant, Cormorant SC, Creepster, Crimson Text, DM Sans, Danfo, Dela Gothic One, DotGothic16, Doto, Dr Sugiyama, EB Garamond, Engagement, Epilogue, Erica One, Estonia, Fjalla One, Fraunces, Freckle Face, Frijole, Fruktur, GFS Neohellenic, Galada, Give You Glory, Glegoo, Goldman, Gorditas, Gravitas One, Hanalei Fill, IBM Plex Sans, Inknut Antiqua, Instrument Serif, Inter, JetBrains Mono, Jua, Kalam, Kanit, Karla, Kavoon, Knewave, Kode Mono, Koulen, League Gothic, Libertinus Math, Lily Script One, Limelight, Lobster, Lobster Two, Loved by the King, Luckiest Guy, Manrope, Mansalva, Margarine, MedievalSharp, Merriweather, Michroma, Miniver, Mitr, Mochiy Pop One, Modak, Monoton, Montserrat, Mr Dafoe, Mrs Sheppards, Mynerve, Norican, Noto Sans, Noto Serif, Noto Serif Display, Nova Square, Nunito, Offside, Oi, Ojuju, Open Sans, Orbit, Oregano, Oswald, Outfit, PT Sans, Pacifico, Pangolin, Parisienne, Patrick Hand, Pattaya, Paytone One, Peralta, Petit Formal Script, Pirata One, Pixelify Sans, Playfair, Playfair Display, Playpen Sans, Plus Jakarta Sans, Poppins, Praise, Press Start 2P, Prompt, Quicksand, Racing Sans One, Rajdhani, Raleway, Reggae One, Rethink Sans, Rhodium Libre, Ribeye, Road Rage, Roboto, Roboto Condensed, Roboto Mono, Roboto Serif, Roboto Slab, Rochester, RocknRoll One, Romanesco, Rosarivo, Rozha One, Rubik, Rubik Dirt, Sacramento, Sancreek, Sarina, Send Flowers, Seymour One, Shadows Into Light, Shantell Sans, Shrikhand, Silkscreen, Slabo 27px, Smooch Sans, Sofia, Sono, Sora, Space Grotesk, Special Elite, Special Gothic Expanded One, Strong, Syne, Tac One, Teko, Tektur, Texturina, Ubuntu, Ubuntu Condensed, Ultra, Unbounded, Uncial Antiqua, VT323, Vesper Libre, Vina Sans, Yatra One, Yesteryear, Ysabeau, Zen Dots
+
+## Substitutes for the unavailable fonts
+
+For every paid or unidentified font I matched the closest **free Google Fonts** family by comparing how each one renders in the Edits picker. They install by default, so text still looks about right in Resolve. These are lookalikes, not the real fonts, so metrics and glyph shapes differ.
+
+| Edits font | Why unavailable | Free substitute (installed) |
+| --- | --- | --- |
+| Acid tm reg | paid | Anton |
+| Almoneda bold regular | paid | Bodoni Moda |
+| Amelie fierce | paid | Almendra Display |
+| Antiga regular | paid | Gilda Display |
+| Atomic marker | paid | Permanent Marker |
+| ATPPleasurize regular | paid | Yesteryear |
+| ATPStages regular | paid | Kaushan Script |
+| Attached | unidentified / Instagram-exclusive | Pirata One |
+| Big sexy sans | paid | Unbounded |
+| BLTNorfolk inline | paid | Bungee Inline |
+| Boomer tm regular | paid | Fjalla One |
+| Bootzy condensed tm regular | paid | Anton |
+| Boteco | unidentified / Instagram-exclusive | League Gothic |
+| Britti sans regular +3 | paid | Inter |
+| Cactus jack regular | paid | Amatic SC |
+| Cargo d regular | paid | Paytone One |
+| Ccs belvare light | paid | Bellefair |
+| Ccsavagesword regular | unidentified / Instagram-exclusive | Bangers |
+| Ccshiver regular | unidentified / Instagram-exclusive | Creepster |
+| Celandine | paid | Rozha One |
+| Charli | unidentified / Instagram-exclusive | Caveat |
+| Cherry tm regular | paid | Chewy |
+| City boy tm regular | paid | Titan One |
+| Classical calligraphy | paid | Pinyon Script |
+| Cobbler bold | paid | Fredoka |
+| Collidge | paid | Lilita One |
+| Collsmith Regular | paid | Caveat Brush |
+| Dakota rough regular | paid | Bungee |
+| Danmark | paid | Fraunces |
+| Dhurandhar | unidentified / Instagram-exclusive | DM Serif Display |
+| Ding heavy | paid | Archivo Black |
+| Dreamer bold +1 | paid | Rubik Dirt, Ultra |
+| Dripdrop | paid | Pacifico |
+| Ed fenelton font | paid | Norican |
+| Ernest | paid | Rubik Glitch |
+| Fairville | paid | UnifrakturMaguntia |
+| Fbs doms regular | paid | Oswald |
+| Fluffy morning bold | paid | Chewy |
+| Fragilita regular | paid | Italiana |
+| Grand slam script regular | paid | Lobster |
+| Gream | paid | Bowlby One |
+| Have heart two | paid | Knewave |
+| Hello sister script | paid | Reenie Beanie |
+| Hernandez niu ultrabold | paid | Alfa Slab One |
+| Higer black | paid | Rubik |
+| Hopelessromanticsociety regular | paid | Mrs Saint Delafield |
+| Hyper bleach regular | paid | Chango |
+| Inktoner regular | paid | Outfit |
+| Karben 105 mono medium | paid | JetBrains Mono |
+| Kith regular | paid | Herr Von Muellerhoff |
+| Knerd filled regular | paid | Modak |
+| Kotka bold | paid | Titan One |
+| La luxes serif pro med +1 | paid | Cormorant |
+| Loser tm regular | paid | Londrina Outline |
+| Lysergic regular | paid | Sigmar |
+| Magnies | paid | Cinzel Decorative |
+| Manteca | paid | UnifrakturCook |
+| Mirtha display med +1 | paid | Playfair Display |
+| Mushpit tm regular | paid | Boogaloo |
+| Naive sans shake medium regular | paid | Poiret One |
+| National forest regular | paid | Chango |
+| Neue mylon medium +1 | paid | Figtree |
+| New icon script regular | paid | Great Vibes |
+| Oddball tm regular | paid | Sniglet |
+| Olivia | unidentified / Instagram-exclusive | Playball |
+| Poool regular | paid | Bebas Neue |
+| Prosecco and baguette font | paid | Patrick Hand |
+| Psych handlettering bold | paid | Staatliches |
+| Psychoactive regular | paid | Rammetto One |
+| Pure psychedelia bold italic | paid | Barlow Condensed |
+| Redwing | unidentified / Instagram-exclusive | Oswald |
+| Regonia | paid | Gilda Display |
+| Reklam semi wide | paid | Marcellus |
+| Black Sans | unidentified / Instagram-exclusive | Archivo Black |
+| Seed | unidentified / Instagram-exclusive | Quicksand |
+| Sign labeling regular | unidentified / Instagram-exclusive | Russo One |
+| Sltf night WindfallSerif | paid | Bodoni Moda |
+| Sp monorium | paid | Space Mono |
+| Story tailing 01 regular | unidentified / Instagram-exclusive | Yellowtail |
+| Tan the myths | paid | Italianno |
+| Termina heavy | paid | Syne |
+| The editorial method font | paid | Nothing You Could Do |
+| Tomo pillo normal | paid | Rubik Mono One |
+| Total disorder font | paid | Rubik Distressed |
+| Tracklist regular | paid | Black Ops One |
+| Trompa normal | paid | Bungee |
+| Wascally wabbit bold | paid | Luckiest Guy |
+| Ywft expos regular | paid | Syncopate |
+| Ywft black slabbath regular | paid | Alfa Slab One |
+
+## Google Drive backup
+
+Everything the script installs is mirrored to `gdrive:edits-fonts/` (folders `google/`, `substitutes/`, `open/`, `personal-use/`, plus the script and report). To install from the backup instead of the original sources, with rclone configured:
+
+```bash
+bash install-edits-fonts.sh --from-drive gdrive:edits-fonts                     # google + substitutes + open
+bash install-edits-fonts.sh --from-drive gdrive:edits-fonts --include-personal  # + personal-use
+```
 
 ## Script
 
