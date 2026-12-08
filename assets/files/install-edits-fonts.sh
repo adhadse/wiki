@@ -1,29 +1,37 @@
 #!/usr/bin/env bash
-# install-edits-fonts.sh
-# Installs the fonts offered by Instagram's "Edits" app (v457, text tool) that are
-# usable for video editing (DaVinci Resolve, CapCut, etc.) on macOS and Linux.
+# install-edits-fonts.sh  (v2)
+# Installs the fonts offered by Instagram's "Edits" app (v457, text tool) for video editing
+# on macOS and Linux.
 #
-# Source: Google Fonts (github.com/google/fonts). Edits ships 520 entries; ~190 of them
-# are third-party/licensed fonts that cannot be downloaded legally and are not included.
-# Dropped on purpose: Bengali / Gujarati / Kannada / Tamil / Telugu-only scripts, most
-# Devanagari, CJK and Thai families (Latin-capable display faces were kept).
+# Tiers
+#   google    (default)            ~190 families from Google Fonts (open licences)
+#   open      (default)            non-Google fonts that are open / free for commercial use
+#   personal  (--include-personal) demo or "free for personal use" fonts from the original
+#                                  distributor. YOU are responsible for the licence: do not
+#                                  use these in paid/commercial work without buying them.
+# Paid and unidentifiable Edits fonts cannot be downloaded legitimately; see the wiki page
+# for the list with purchase links. Bengali/Gujarati/Kannada/Tamil/Thai/CJK-only
+# families are intentionally skipped.
 #
-# Usage: install-edits-fonts.sh [--dry-run] [--uninstall] [--dest DIR] [--jobs N]
+# Usage: install-edits-fonts.sh [--include-personal] [--dry-run] [--uninstall]
+#                               [--dest DIR] [--jobs N]
 set -euo pipefail
 
 BASE="https://raw.githubusercontent.com/google/fonts/main"
-JOBS=8; DRY=0; UNINSTALL=0
+UA="Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0"
+JOBS=8; DRY=0; UNINSTALL=0; PERSONAL=0
 case "$(uname -s)" in
   Darwin) DEST="$HOME/Library/Fonts/edits-fonts" ;;
   *)      DEST="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/edits-fonts" ;;
 esac
 while [ $# -gt 0 ]; do
   case "$1" in
+    --include-personal) PERSONAL=1 ;;
     --dry-run) DRY=1 ;;
     --uninstall) UNINSTALL=1 ;;
     --dest) DEST="$2"; shift ;;
     --jobs) JOBS="$2"; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -36,36 +44,89 @@ if [ "$UNINSTALL" = 1 ]; then
 fi
 
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
-manifest() { sed -n '/^__MANIFEST__$/,$p' "$0" | tail -n +2; }
-TOTAL=$(manifest | wc -l | tr -d ' ')
-echo "Edits fonts: $TOTAL files -> $DEST"
-[ "$DRY" = 1 ] && { manifest | head -20; echo "... (dry run, nothing downloaded)"; exit 0; }
+section() { awk -v s="$1" '$0=="__"s"__"{f=1;next} /^__[A-Z]+__$/{f=0} f' "$0"; }
+EXTRAS=$(section EXTRAS | awk -F'|' -v p="$PERSONAL" '$1=="open"||(p==1&&$1=="personal")')
+NG=$(section GOOGLE | wc -l | tr -d ' '); NE=$(printf '%s\n' "$EXTRAS" | grep -c . || true)
+echo "Edits fonts: $NG Google files + $NE extra packages (personal-use tier: $([ $PERSONAL = 1 ] && echo ON || echo off)) -> $DEST"
+if [ "$DRY" = 1 ]; then printf '%s\n' "$EXTRAS" | cut -d'|' -f1,2; echo "(dry run, nothing downloaded)"; exit 0; fi
 mkdir -p "$DEST"
 
-fetch() {
+fetch_google() {
   path="$1"; dest="$2"; base="$3"
   out="$dest/$(basename "$path" | sed 's/[][]/_/g')"
   [ -s "$out" ] && { echo skip; exit 0; }
   url="$base/$(printf '%s' "$path" | sed 's/\[/%5B/g; s/\]/%5D/g')"
-  if curl -fsSL --retry 3 --connect-timeout 15 -o "$out.part" "$url"; then
-    mv "$out.part" "$out"; echo ok
-  else
-    rm -f "$out.part"; echo "FAIL $path" >&2; echo fail
-  fi
+  if curl -fsSL --retry 3 --connect-timeout 15 -o "$out.part" "$url"; then mv "$out.part" "$out"; echo ok
+  else rm -f "$out.part"; echo "FAIL $path" >&2; echo fail; fi
 }
-export -f fetch
+fetch_extra() {
+  line="$1"; dest="$2"; ua="$3"
+  IFS='|' read -r tier slug kind url <<EOF
+$line
+EOF
+  d="$dest/extra-$slug"
+  has_fonts() { [ -n "$(find "$1" -maxdepth 1 -type f \( -iname '*.ttf' -o -iname '*.otf' \) 2>/dev/null | head -1)" ]; }
+  has_fonts "$d" && { echo skip; exit 0; }
+  mkdir -p "$d"; tmp=$(mktemp -d)
+  ref=$(printf '%s' "$url" | sed -E 's#^(https?://[^/]+/).*#\1#')
+  if [ "$kind" = file ]; then
+    curl -fsSL --retry 3 -A "$ua" -e "$ref" -o "$d/$(basename "$url" | sed 's/%5B/_/;s/%5D/_/')" "$url" && echo ok || { echo "FAIL $slug" >&2; echo fail; }
+  elif curl -fsSL --retry 3 -A "$ua" -e "$ref" -o "$tmp/p.zip" "$url" && unzip -q -o "$tmp/p.zip" -d "$tmp/x" 2>/dev/null; then
+    find "$tmp/x" -type f \( -iname '*.ttf' -o -iname '*.otf' \) -not -path '*__MACOSX*' -exec cp {} "$d/" \;
+    has_fonts "$d" && echo ok || { echo "FAIL $slug (no fonts in archive)" >&2; echo fail; }
+  else echo "FAIL $slug" >&2; echo fail; fi
+  rm -rf "$tmp"
+}
+export -f fetch_google fetch_extra
 
-RESULT=$(manifest | xargs -P "$JOBS" -I{} bash -c 'fetch "$@"' _ {} "$DEST" "$BASE")
-OK=$(printf '%s\n' "$RESULT" | grep -c '^ok$' || true)
-SKIP=$(printf '%s\n' "$RESULT" | grep -c '^skip$' || true)
-FAIL=$(printf '%s\n' "$RESULT" | grep -c '^fail$' || true)
+R1=$(section GOOGLE | xargs -P "$JOBS" -I{} bash -c 'fetch_google "$@"' _ {} "$DEST" "$BASE")
+R2=""
+[ -n "$EXTRAS" ] && R2=$(printf '%s\n' "$EXTRAS" | xargs -P 4 -I{} bash -c 'fetch_extra "$@"' _ {} "$DEST" "$UA")
+R="$R1
+$R2"
+OK=$(printf '%s\n' "$R" | grep -c '^ok$' || true)
+SKIP=$(printf '%s\n' "$R" | grep -c '^skip$' || true)
+FAIL=$(printf '%s\n' "$R" | grep -c '^fail$' || true)
 echo "downloaded=$OK already-present=$SKIP failed=$FAIL"
-
-if command -v fc-cache >/dev/null; then fc-cache -f "$DEST" >/dev/null 2>&1 && echo "font cache refreshed"; fi
+command -v fc-cache >/dev/null && fc-cache -f "$DEST" >/dev/null 2>&1 && echo "font cache refreshed"
 echo "Done. Restart DaVinci Resolve / other editors to pick up the fonts."
 [ "$FAIL" = 0 ]
 exit $?
-__MANIFEST__
+__EXTRAS__
+open|binggrae-samanco|zip|https://www.bing.co.kr/font/BinggraeSamanco_TTF.zip
+open|edu-qld-hand|file|https://fonts.gstatic.com/s/eduqldhand/v3/d6lakaOkTtjy2QhuzWtup1rW3NCQVvjKPjPjngAUeRs.ttf
+open|glacial-indifference|zip|https://www.fontsquirrel.com/fonts/download/glacial-indifference
+open|love-struck|zip|https://dl.dafont.com/dl/?f=lovestruck
+open|marker|zip|https://dl.dafont.com/dl/?f=marker
+personal|advercase-font|zip|https://indieground.net/product/indieground-advercasefont-demo.zip
+personal|auckland|zip|https://dl.dafont.com/dl/?f=auckland
+personal|brown-hunter-vic|zip|https://dl.dafont.com/dl/?f=brown_hunter_vic
+personal|chunko-bold|zip|https://www.1001fonts.com/download/chunko-bold-demo.zip
+personal|coldia|zip|https://www.1001fonts.com/download/coldia.zip
+personal|crucial-noise|zip|https://dl.dafont.com/dl/?f=crucial_noise
+personal|desire|zip|https://dl.dafont.com/dl/?f=desire
+personal|diagramm|zip|https://dl.dafont.com/dl/?f=diagramm
+personal|dk-snippity-snap|zip|https://dl.dafont.com/dl/?f=dk_snippity_snap
+personal|emotiq|zip|https://dl.dafont.com/dl/?f=emotiq
+personal|infamous|zip|https://dl.dafont.com/dl/?f=infamous
+personal|jack-stanislav|zip|https://dl.dafont.com/dl/?f=jack_stanislav
+personal|jennie|zip|https://www.1001fonts.com/download/jennie.zip
+personal|lucidity-ballpoint|zip|https://dl.dafont.com/dl/?f=lucidity
+personal|monigue|zip|https://dl.dafont.com/dl/?f=monigue
+personal|monolog|zip|https://dl.dafont.com/dl/?f=monolog
+personal|monstera|zip|https://dl.dafont.com/dl/?f=monstera
+personal|monteilga|zip|https://dl.dafont.com/dl/?f=monteilga
+personal|moon-chief|zip|https://dl.dafont.com/dl/?f=moonchief
+personal|nigelina|zip|https://www.1001fonts.com/download/nigelina-demo.zip
+personal|pamors|zip|https://dl.dafont.com/dl/?f=pamors
+personal|power-grotesk|zip|https://dl.dafont.com/dl/?f=power_grotesk
+personal|primal-sailor|zip|https://www.1001fonts.com/download/primal-sailor-demo.zip
+personal|stay-dreaming|zip|https://dl.dafont.com/dl/?f=stay_dreaming
+personal|sweetheart-sweetheartpersonal|zip|https://dl.dafont.com/dl/?f=sweetheart
+personal|thinker|zip|https://dl.dafont.com/dl/?f=thinker
+personal|vector-vector-vector-inverse|zip|https://dl.dafont.com/dl/?f=vector
+personal|vinpoir|zip|https://www.cufonfonts.com/download/font/vinpoire
+__GOOGLE__
 apache/luckiestguy/LuckiestGuy-Regular.ttf
 apache/robotoslab/RobotoSlab[wght].ttf
 apache/rochester/Rochester-Regular.ttf
@@ -140,6 +201,7 @@ ofl/crimsontext/CrimsonText-Italic.ttf
 ofl/crimsontext/CrimsonText-Regular.ttf
 ofl/crimsontext/CrimsonText-SemiBold.ttf
 ofl/crimsontext/CrimsonText-SemiBoldItalic.ttf
+ofl/danfo/Danfo[ELSH].ttf
 ofl/delagothicone/DelaGothicOne-Regular.ttf
 ofl/dmsans/DMSans-Italic[opsz,wght].ttf
 ofl/dmsans/DMSans[opsz,wght].ttf
@@ -276,6 +338,7 @@ ofl/patrickhand/PatrickHand-Regular.ttf
 ofl/pattaya/Pattaya-Regular.ttf
 ofl/paytoneone/PaytoneOne-Regular.ttf
 ofl/peralta/Peralta-Regular.ttf
+ofl/petitformalscript/PetitFormalScript-Regular.ttf
 ofl/pirataone/PirataOne-Regular.ttf
 ofl/pixelifysans/PixelifySans[wght].ttf
 ofl/playfair/Playfair-Italic[opsz,wdth,wght].ttf
