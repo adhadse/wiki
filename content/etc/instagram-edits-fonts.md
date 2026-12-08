@@ -318,6 +318,21 @@ bash install-edits-fonts.sh --from-drive gdrive:edits-fonts                     
 bash install-edits-fonts.sh --from-drive gdrive:edits-fonts --include-personal  # + personal-use
 ```
 
+## Cleaning up useless fonts
+
+Optional, and separate from installing. Each action runs on its own:
+
+```bash
+bash install-edits-fonts.sh --cleanup --dry-run     # list useless fonts in your own font folders
+bash install-edits-fonts.sh --cleanup               # move them to ~/.edits-fonts-cleanup/<timestamp>/ (asks first; --yes skips)
+bash install-edits-fonts.sh --restore-cleanup       # undo the last cleanup
+bash install-edits-fonts.sh --prune                 # drop stale files from edits-fonts/ after the list changes
+```
+
+`--cleanup` reads each font's real metadata and flags **symbol/dingbat fonts** (Wingdings, Webdings, Zapf Dingbats, ...) and **non-Latin fonts**: no Basic Latin coverage, or a family named after a script (Devanagari, Bengali, Tamil, Thai, CJK, ...). Fonts that merely *include* extra scripts next to Latin, like Poppins, are kept.
+
+Safety rules: it only scans your own font folders (`~/Library/Fonts`, `~/.local/share/fonts`, `~/.fonts`; add more with `--scan DIR`), never system fonts, and never the `edits-fonts/` folder the script owns. Nothing is deleted, files are moved with a manifest so `--restore-cleanup` can put them back.
+
 ## Script
 
 Download: [install-edits-fonts.sh](../assets/files/install-edits-fonts.sh)
