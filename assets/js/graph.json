@@ -561,6 +561,14 @@
       "category": 2
     },
     {
+      "id": "page:etc/instagram-edits-fonts.md",
+      "name": "Instagram Edits Fonts",
+      "value": "/etc/instagram-edits-fonts/",
+      "kind": "page",
+      "symbolSize": 9,
+      "category": 2
+    },
+    {
       "id": "page:etc/mathematics/maths-formula.md",
       "name": "Maths Formula Compendium",
       "value": "/etc/mathematics/maths-formula/",
@@ -1128,6 +1136,11 @@
     {
       "source": "directory:/etc",
       "target": "directory:/etc/mathematics",
+      "kind": "hierarchy"
+    },
+    {
+      "source": "directory:/etc",
+      "target": "page:etc/instagram-edits-fonts.md",
       "kind": "hierarchy"
     },
     {
