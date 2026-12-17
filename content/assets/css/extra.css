@@ -285,3 +285,11 @@ html {
         grid-template-columns: 1fr;
     }
 }
+
+/* Annotation tooltips inside tables were clipped/misplaced by the table's
+   scroll container, so let tables that contain annotations overflow. */
+.md-typeset__scrollwrap:has(.md-annotation),
+.md-typeset__scrollwrap:has(.md-annotation) table {
+  overflow: visible;
+  position: relative;
+}

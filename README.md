@@ -21,6 +21,15 @@ For a static build, run the same preparation steps before:
 uv run zensical build --config-file zensical.toml --clean
 ```
 
+Rendering regressions (unrendered KaTeX or markdown, broken tooltips, broken
+images, horizontal overflow, console errors) are caught by a headless-browser
+check over every built page (~30 s). CI runs it before publishing; locally:
+
+```sh
+uv run playwright install chromium   # once
+uv run python scripts/visual_check.py generated
+```
+
 The graph combines internal Markdown links, Obsidian wikilinks, and folder
 hierarchy. Unresolved wikilinks stop content preparation with an error.
 

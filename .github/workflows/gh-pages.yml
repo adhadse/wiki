@@ -36,6 +36,10 @@ jobs:
         run: uv run zensical build --config-file zensical.toml --clean
       - name: Validate generated site
         run: uv run python scripts/validate_site.py generated
+      - name: Install Chromium for visual checks
+        run: uv run playwright install --with-deps chromium
+      - name: Visual check (rendering, KaTeX, tooltips)
+        run: uv run python scripts/visual_check.py generated
       - name: Publish to GitHub Pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:

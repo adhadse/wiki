@@ -10,7 +10,7 @@ Terraform is an infrastructure as code tool that lets you build, change and vers
 
 It's built by HashiCorp.
 
-!!!info Version Changes
+!!! info "Version Changes"
 
     The Terraform file will have different structure depending on the version, Terraform `0.12` and earlier, & `0.13` and later.
 
@@ -74,7 +74,7 @@ provider "aws" {
 ### Setup Authentication
 We'll try setting up bare minimum authentication, by [hard coding credentials](https://registry.terraform.io/providers/hashicorp/aws/latest/docs#provider-configuration) into the file.
 
-!!!warning 
+!!! warning 
 
     Hard-coding credentials into any file that is meant to versioned by Version Control System and is going to be available for everybody to read is a **bad practice**. 
 
@@ -111,7 +111,7 @@ The basic syntax is like this:
 
 We'll walk through on how to deploy an EC2 (Elastic Compute Cloud) instance withing AWS, which is basically a compute instance/virtual machine withing AWS.
 
-!!!note "Create EC2 instance via AWS console" 
+!!! note "Create EC2 instance via AWS console" 
 
     The [video](https://youtu.be/SLB_c_ayRMo?t=1865) go through creating AWS Instance via AWS console.
 
@@ -277,11 +277,13 @@ resource "aws_subnet" "subnet-1" {
 
 1. Make sure `cidr_block` of subnet falls within VPC's `cidr_block`
 
+<!-- end of annotations -->
+
 - To reference the `vpc_id` we use the resource `id` property which is defined for every resource, of the VPC we just created `my-test-vpc`.
 
 Hit `terraform apply` and deploy the changes.
 
-!!!note Terraform does not care about the order you define.
+!!! note "Terraform does not care about the order you define"
 
     Due to declarative nature of Terraform VPC **doesn't need** to declared before the subnet. Terraform will take care of what needs to get created first.
 
@@ -528,7 +530,7 @@ output "server_public_ip" {
 
 Next time, when you'll run `terraform apply` it will print the property for you, instead of you having to manually go and check it either via AWS Console or via Terraform `state` command.
 
-!!!tip "use `--auto-approve` with `terraform apply` to automatically approve the changes"
+!!! tip "use `--auto-approve` with `terraform apply` to automatically approve the changes"
 
     Use carefully though!
 
