@@ -285,3 +285,21 @@ html {
         grid-template-columns: 1fr;
     }
 }
+
+/* Annotation tooltips inside tables were clipped by the table's scroll
+   container and positioned against the wrong box. Let such tables overflow and
+   anchor the tooltip to its cell, nudged below the marker. */
+.md-typeset__scrollwrap:has(.md-annotation),
+.md-typeset__scrollwrap:has(.md-annotation) table {
+  overflow: visible;
+}
+
+.md-typeset td:has(.md-annotation),
+.md-typeset th:has(.md-annotation) {
+  position: relative;
+}
+
+.md-typeset td .md-annotation .md-tooltip,
+.md-typeset th .md-annotation .md-tooltip {
+  margin-top: 0.6rem;
+}

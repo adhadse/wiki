@@ -5197,8 +5197,8 @@
 <h2 id="what-is-terraform">What is Terraform?</h2>
 <p>Terraform is an infrastructure as code tool that lets you build, change and version cloud and on-premise resources.</p>
 <p>It's built by HashiCorp.</p>
-<div class="admonition info version changes">
-<p class="admonition-title">Info</p>
+<div class="admonition info">
+<p class="admonition-title">Version Changes</p>
 <p>The Terraform file will have different structure depending on the version, Terraform <code>0.12</code> and earlier, &amp; <code>0.13</code> and later.</p>
 <p>The following code will use <code>0.13</code> and later syntax and was tested with Terraform <code>v1.7.0</code>. The code demonstrated in the video and this wiki <em>might</em> not be same due to version updates!</p>
 </div>
@@ -5415,19 +5415,19 @@ Paste this file in <code>C:\Terraform\terraform.exe</code></li>
 </span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <ol>
-<li>
-<p>Make sure <code>cidr_block</code> of subnet falls within VPC's <code>cidr_block</code></p>
-</li>
-<li>
-<p>To reference the <code>vpc_id</code> we use the resource <code>id</code> property which is defined for every resource, of the VPC we just created <code>my-test-vpc</code>.</p>
-</li>
+<li>Make sure <code>cidr_block</code> of subnet falls within VPC's <code>cidr_block</code></li>
 </ol>
-<p>Hit <code>terraform apply</code> and deploy the changes.</p>
-<p>!!!note Terraform does not care about the order you define.</p>
-<div class="language-text highlight"><pre><span></span><code>Due to declarative nature of Terraform VPC **doesn't need** to declared before the subnet. Terraform will take care of what needs to get created first.
+<!-- end of annotations -->
 
-Although, there are certain instances where it can't. In those case you can look at documentation to figure out a workaround.
-</code></pre></div>
+<ul>
+<li>To reference the <code>vpc_id</code> we use the resource <code>id</code> property which is defined for every resource, of the VPC we just created <code>my-test-vpc</code>.</li>
+</ul>
+<p>Hit <code>terraform apply</code> and deploy the changes.</p>
+<div class="admonition note">
+<p class="admonition-title">Terraform does not care about the order you define</p>
+<p>Due to declarative nature of Terraform VPC <strong>doesn't need</strong> to declared before the subnet. Terraform will take care of what needs to get created first.</p>
+<p>Although, there are certain instances where it can't. In those case you can look at documentation to figure out a workaround.</p>
+</div>
 <h2 id="terraform-files">Terraform files</h2>
 <p>Let's talk about various files Terraform generates:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>.
