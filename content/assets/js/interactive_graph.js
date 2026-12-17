@@ -104,9 +104,7 @@ function ensureSidebarGraph() {
   const sidebar = document.querySelector(".md-sidebar--secondary");
   if (!sidebar) return null;
 
-  const host = sidebar.querySelector(".md-sidebar__inner") || sidebar;
-  let container = host.querySelector("[data-wiki-graph-sidebar]");
-  if (!container) container = sidebar.querySelector("[data-wiki-graph-sidebar]");
+  let container = sidebar.querySelector("[data-wiki-graph-sidebar]");
   if (!container) {
     container = document.createElement("div");
     container.id = "graph";
@@ -115,9 +113,9 @@ function ensureSidebarGraph() {
     container.setAttribute("role", "img");
     container.setAttribute("aria-label", "Pages linked to this page");
   }
-  const toc = host.querySelector(".md-nav--secondary");
-  if (container.parentElement !== host || (toc && container.nextElementSibling !== toc)) {
-    host.insertBefore(container, toc || host.firstChild);
+  const scrollwrap = sidebar.querySelector(".md-sidebar__scrollwrap");
+  if (container.parentElement !== sidebar || (scrollwrap && container.nextElementSibling !== scrollwrap)) {
+    sidebar.insertBefore(container, scrollwrap || sidebar.firstChild);
   }
   return container;
 }
