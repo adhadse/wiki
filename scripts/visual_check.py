@@ -101,6 +101,9 @@ TOOLTIP_CHECK_JS = r"""
     return `tooltip off-screen (${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)})`;
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   if (!hit || !tip.contains(hit)) return 'tooltip covered or clipped';
+  const m = a.querySelector('.md-annotation__index').getBoundingClientRect();
+  if (a.closest('td, th') && r.top < m.bottom && r.bottom > m.top && r.left < m.right && r.right > m.left)
+    return 'tooltip overlaps its marker';
   return null;
 }
 """
