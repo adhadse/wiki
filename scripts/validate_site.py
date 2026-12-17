@@ -25,7 +25,7 @@ MATH_RE = re.compile(
 IMAGE_RE = re.compile(r"<img\b[^>]*\bsrc=[\"']([^\"']+)[\"']", re.I)
 TEXT_MACRO_RE = re.compile(r"\\text\{([^{}]+)\}")
 HIGHLIGHT_RE = re.compile(r'<mark\b[^>]*data-md-highlight[^>]*>(.*?)</mark>', re.S)
-KATEX_VERSION = "0.16.9"
+KATEX_VERSION = "0.19.1"
 
 NODE_VALIDATOR = r"""
 const fs = require('fs');
