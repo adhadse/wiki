@@ -2,10 +2,20 @@
   width: 100%;
   height: 190px;
   min-height: 160px;
+  flex: 0 0 auto;
+  margin-bottom: 0.5rem;
 }
 
 .md-sidebar--secondary {
+  display: flex;
+  flex-direction: column;
   padding-top: 0.5rem;
+}
+
+.md-sidebar--secondary .md-sidebar__scrollwrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
 }
 
 .graph-button {
