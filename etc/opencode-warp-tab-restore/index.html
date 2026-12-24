@@ -4343,6 +4343,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Troubleshooting
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Troubleshooting">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-restored-tab-opens-the-session-but-i-cant-type-or-warp-says-the-shell-is-slow-to-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A restored tab opens the session but I can't type, or Warp says the shell is slow to start
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oc-pair-remote-or-oc-run-oc-mcp-starts-a-normal-session-instead" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>oc pair --remote</code> (or <code>oc run</code>, <code>oc mcp</code>, …) starts a normal session instead
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4370,6 +4409,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         macOS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#warps-bootstrap-timing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Warp's bootstrap timing
       </span>
     </span>
   </a>
@@ -4714,6 +4764,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Troubleshooting
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Troubleshooting">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-restored-tab-opens-the-session-but-i-cant-type-or-warp-says-the-shell-is-slow-to-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A restored tab opens the session but I can't type, or Warp says the shell is slow to start
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oc-pair-remote-or-oc-run-oc-mcp-starts-a-normal-session-instead" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>oc pair --remote</code> (or <code>oc run</code>, <code>oc mcp</code>, …) starts a normal session instead
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4741,6 +4830,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         macOS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#warps-bootstrap-timing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Warp's bootstrap timing
       </span>
     </span>
   </a>
@@ -4788,7 +4888,7 @@
 <li><code>oc</code> starts opencode with <code>opencode -s &lt;id&gt;</code>. It picks the session ID itself (<code>-s</code> creates the session if it does not exist yet), so the shell always knows which session a tab is running.</li>
 <li>While opencode runs, the tab keeps a small JSON file in <code>~/.local/state/opencode-tabs/</code> with its directory, session ID, shell PID and boot ID.</li>
 <li>A <strong>normal quit</strong> (exit code <code>0</code>) deletes that file. A <strong>reboot or kill</strong> leaves it behind (opencode exits with <code>143</code>, or the shell dies with it).</li>
-<li>When Warp restores a tab, the new shell looks for a leftover file for its directory, <strong>claims</strong> it (atomic <code>mv</code>, so two tabs never take the same one) and runs <code>opencode -s &lt;id&gt;</code>.</li>
+<li>When Warp restores a tab, the new shell waits until Warp has finished bootstrapping, then looks for a leftover file for its directory, <strong>claims</strong> it (atomic <code>mv</code>, so two tabs never take the same one) and <strong>types <code>oc ses_…</code> into the prompt for you</strong>.</li>
 <li>A file belonging to a tab that is still alive in the current boot is never claimed, so opening a new tab in a busy directory does not steal a session.</li>
 <li>A small TUI plugin keeps the file pointing at the session currently on screen, so <code>/new</code> and <code>/sessions</code> are remembered.</li>
 </ul>
@@ -4843,58 +4943,97 @@
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1"># Source this from ~/.zshrc.  Requires: jq, openssl.</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1">#</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1">#   oc            start opencode in this tab with a new, tracked session</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1">#   oc ses_XXXX   open a specific session, tracked</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1">#</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># Each running `oc` writes a small JSON file (cwd, session id, shell pid, boot id).</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># A normal quit (exit code 0) deletes it; a kill/reboot leaves it behind.</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1"># When Warp restores a tab, the new shell claims one leftover file for its cwd</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># and resumes that exact session. Several tabs in one directory each claim a different one.</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OC_TAB_DIR</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">OC_TAB_DIR</span><span class="k">:-</span><span class="nv">$HOME</span><span class="p">/.local/state/opencode-tabs</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>_oc_boot_id<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">   </span><span class="c1"># changes on every reboot (Linux and macOS)</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-r<span class="w"> </span>/proc/sys/kernel/random/boot_id<span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span>cat<span class="w"> </span>/proc/sys/kernel/random/boot_id
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">  </span><span class="k">else</span><span class="w"> </span>sysctl<span class="w"> </span>-n<span class="w"> </span>kern.boottime<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>cksum<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="s1">' '</span><span class="w"> </span>-f1<span class="p">;</span><span class="w"> </span><span class="k">fi</span>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="o">}</span>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>_oc_run<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">   </span><span class="c1"># $1 = session id, rest = extra opencode args</span>
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">id</span><span class="o">=</span><span class="nv">$1</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span>
-</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">  </span>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_DIR</span><span class="s2">"</span>
-</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="w">  </span><span class="nb">export</span><span class="w"> </span><span class="nv">OC_TAB_FILE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$OC_TAB_DIR</span><span class="s2">/</span><span class="nv">$$</span><span class="s2">-</span><span class="nv">$RANDOM</span><span class="s2">.json"</span>
-</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="w">  </span>jq<span class="w"> </span>-nc<span class="w"> </span>--arg<span class="w"> </span>cwd<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span><span class="w"> </span>--arg<span class="w"> </span>sid<span class="w"> </span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="w"> </span>--argjson<span class="w"> </span>pid<span class="w"> </span><span class="nv">$$</span><span class="w"> </span>--arg<span class="w"> </span>boot<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>_oc_boot_id<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">    </span><span class="s1">'{cwd:$cwd, sessionID:$sid, pid:$pid, boot:$boot}'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_FILE</span><span class="s2">"</span>
-</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">  </span>opencode<span class="w"> </span>-s<span class="w"> </span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
-</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">rc</span><span class="o">=</span><span class="nv">$?</span>
-</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="w">  </span><span class="o">[[</span><span class="w"> </span><span class="nv">$rc</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_FILE</span><span class="s2">"</span>
-</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="w">  </span><span class="nb">unset</span><span class="w"> </span>OC_TAB_FILE
-</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nv">$rc</span>
-</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="o">}</span>
-</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>
-</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>oc<span class="o">()</span><span class="w"> </span><span class="o">{</span>
-</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span><span class="nv">$1</span><span class="w"> </span><span class="o">==</span><span class="w"> </span>ses_*<span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span>_oc_run<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">else</span><span class="w"> </span>_oc_run<span class="w"> </span><span class="s2">"ses_</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">13</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
-</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="o">}</span>
-</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>
-</span><span id="__span-2-36"><a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>oc_restore<span class="o">()</span><span class="w"> </span><span class="o">{</span>
-</span><span id="__span-2-37"><a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a><span class="w">  </span><span class="o">[[</span><span class="w"> </span>-d<span class="w"> </span><span class="nv">$OC_TAB_DIR</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">0</span>
-</span><span id="__span-2-38"><a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a><span class="w">  </span>find<span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_DIR</span><span class="s2">"</span><span class="w"> </span>-name<span class="w"> </span><span class="s1">'*.json*'</span><span class="w"> </span>-mtime<span class="w"> </span>+14<span class="w"> </span>-delete<span class="w"> </span><span class="m">2</span>&gt;/dev/null
-</span><span id="__span-2-39"><a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span>f<span class="w"> </span>cwd<span class="w"> </span>sid<span class="w"> </span>pid<span class="w"> </span>boot
-</span><span id="__span-2-40"><a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a><span class="w">  </span><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_DIR</span><span class="s2">"</span>/*.json<span class="o">(</span>N<span class="o">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
-</span><span id="__span-2-41"><a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a><span class="w">    </span><span class="nv">cwd</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.cwd'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="k">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">continue</span>
-</span><span id="__span-2-42"><a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a><span class="w">    </span><span class="o">[[</span><span class="w"> </span><span class="nv">$cwd</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">continue</span>
-</span><span id="__span-2-43"><a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a><span class="w">    </span><span class="nv">pid</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.pid'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nv">boot</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.boot'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span>
-</span><span id="__span-2-44"><a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a><span class="w">    </span><span class="c1"># still owned by a live tab of this boot? then it is not ours to take</span>
-</span><span id="__span-2-45"><a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a><span class="w">    </span><span class="o">[[</span><span class="w"> </span><span class="nv">$boot</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>_oc_boot_id<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">kill</span><span class="w"> </span>-0<span class="w"> </span><span class="s2">"</span><span class="nv">$pid</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">continue</span>
-</span><span id="__span-2-46"><a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a><span class="w">    </span><span class="nv">sid</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.sessionID'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span>
-</span><span id="__span-2-47"><a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a><span class="w">    </span>mv<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">.claimed"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">continue</span><span class="w">   </span><span class="c1"># atomic: two tabs can't claim the same one</span>
-</span><span id="__span-2-48"><a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a><span class="w">    </span>rm<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">.claimed"</span>
-</span><span id="__span-2-49"><a id="__codelineno-2-49" name="__codelineno-2-49" href="#__codelineno-2-49"></a><span class="w">    </span>_oc_run<span class="w"> </span><span class="s2">"</span><span class="nv">$sid</span><span class="s2">"</span>
-</span><span id="__span-2-50"><a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a><span class="w">    </span><span class="k">return</span>
-</span><span id="__span-2-51"><a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a><span class="w">  </span><span class="k">done</span>
-</span><span id="__span-2-52"><a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a><span class="o">}</span>
-</span><span id="__span-2-53"><a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a>
-</span><span id="__span-2-54"><a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-o<span class="w"> </span>interactive<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">$TERM_PROGRAM</span><span class="w"> </span><span class="o">==</span><span class="w"> </span>WarpTerminal<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>-z<span class="w"> </span><span class="nv">$OC_NO_RESTORE</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
-</span><span id="__span-2-55"><a id="__codelineno-2-55" name="__codelineno-2-55" href="#__codelineno-2-55"></a><span class="w">  </span>oc_restore
-</span><span id="__span-2-56"><a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a><span class="k">fi</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1">#   oc DIR        same, opening DIR</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1">#   oc ses_XXXX   open a specific session, tracked</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1">#   oc &lt;anything else&gt;   passed straight to opencode (oc pair --remote, oc run ..., oc mcp ...)</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1">#</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1"># Each running tracked `oc` writes a small JSON file (cwd, session id, shell pid, boot id).</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># A normal quit (exit code 0) deletes it; a kill/reboot leaves it behind.</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="c1"># When Warp restores a tab, the new shell claims one leftover file for its cwd and</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="c1"># resumes that exact session. Several tabs in one directory each claim a different one.</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="c1">#</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="c1"># The resume is typed into the prompt as `oc ses_...` once Warp has finished bootstrapping.</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="c1"># It must never run during shell startup: Warp types its own bootstrap script into the shell</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="c1"># at that point, and a full-screen app there swallows it (tab looks stuck, can't type).</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="c1"># Warp also does its `cd` to the restored directory during that bootstrap, so cwd is only</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="c1"># reliable afterwards.</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OC_TAB_DIR</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">OC_TAB_DIR</span><span class="k">:-</span><span class="nv">$HOME</span><span class="p">/.local/state/opencode-tabs</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>_oc_boot_id<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">   </span><span class="c1"># changes on every reboot (Linux and macOS)</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-r<span class="w"> </span>/proc/sys/kernel/random/boot_id<span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span>cat<span class="w"> </span>/proc/sys/kernel/random/boot_id
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">  </span><span class="k">else</span><span class="w"> </span>sysctl<span class="w"> </span>-n<span class="w"> </span>kern.boottime<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>cksum<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="s1">' '</span><span class="w"> </span>-f1<span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="o">}</span>
+</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>
+</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>_oc_run<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">   </span><span class="c1"># $1 = session id, $2 = directory or "", rest = extra opencode args</span>
+</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">id</span><span class="o">=</span><span class="nv">$1</span><span class="w"> </span><span class="nv">dir</span><span class="o">=</span><span class="nv">$2</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="m">2</span>
+</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="w">  </span>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_DIR</span><span class="s2">"</span>
+</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="w">  </span><span class="nb">export</span><span class="w"> </span><span class="nv">OC_TAB_FILE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$OC_TAB_DIR</span><span class="s2">/</span><span class="nv">$$</span><span class="s2">-</span><span class="nv">$RANDOM</span><span class="s2">.json"</span>
+</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="w">  </span>jq<span class="w"> </span>-nc<span class="w"> </span>--arg<span class="w"> </span>cwd<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span><span class="w"> </span>--arg<span class="w"> </span>sid<span class="w"> </span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="w"> </span>--arg<span class="w"> </span>dir<span class="w"> </span><span class="s2">"</span><span class="nv">$dir</span><span class="s2">"</span><span class="w"> </span>--argjson<span class="w"> </span>pid<span class="w"> </span><span class="nv">$$</span><span class="w"> </span>--arg<span class="w"> </span>boot<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>_oc_boot_id<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="w">    </span><span class="s1">'{cwd:$cwd, sessionID:$sid, pid:$pid, boot:$boot} + (if $dir == "" then {} else {dir:$dir} end)'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_FILE</span><span class="s2">"</span>
+</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="w">  </span>opencode<span class="w"> </span>-s<span class="w"> </span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="w"> </span><span class="si">${</span><span class="nv">dir</span><span class="p">:+</span><span class="s2">"</span><span class="nv">$dir</span><span class="s2">"</span><span class="si">}</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">rc</span><span class="o">=</span><span class="nv">$?</span>
+</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a><span class="w">  </span><span class="o">[[</span><span class="w"> </span><span class="nv">$rc</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_FILE</span><span class="s2">"</span>
+</span><span id="__span-2-36"><a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a><span class="w">  </span><span class="nb">unset</span><span class="w"> </span>OC_TAB_FILE
+</span><span id="__span-2-37"><a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nv">$rc</span>
+</span><span id="__span-2-38"><a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a><span class="o">}</span>
+</span><span id="__span-2-39"><a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>
+</span><span id="__span-2-40"><a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>oc<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+</span><span id="__span-2-41"><a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a><span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="nv">$1</span><span class="w"> </span><span class="k">in</span>
+</span><span id="__span-2-42"><a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a><span class="w">    </span><span class="c1"># you chose the session yourself, or only want info: don't interfere</span>
+</span><span id="__span-2-43"><a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a><span class="w">    </span>-h<span class="p">|</span>--help<span class="p">|</span>-v<span class="p">|</span>--version<span class="p">|</span>--completions<span class="p">|</span>--wizard<span class="p">|</span>-s<span class="p">|</span>--session<span class="p">|</span>-c<span class="p">|</span>--continue<span class="o">)</span><span class="w"> </span>opencode<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">;;</span>
+</span><span id="__span-2-44"><a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a><span class="w">    </span>ses_*<span class="o">)</span><span class="w"> </span><span class="nb">local</span><span class="w"> </span><span class="nv">id</span><span class="o">=</span><span class="nv">$1</span><span class="w"> </span><span class="nv">d</span><span class="o">=</span><span class="s2">""</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span>
+</span><span id="__span-2-45"><a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a><span class="w">           </span><span class="o">[[</span><span class="w"> </span>-n<span class="w"> </span><span class="nv">$1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">$1</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span>-*<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>-d<span class="w"> </span><span class="nv">$1</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nv">d</span><span class="o">=</span><span class="si">${</span><span class="nv">1</span><span class="p">:</span><span class="nv">a</span><span class="si">}</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="o">}</span>
+</span><span id="__span-2-46"><a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a><span class="w">           </span>_oc_run<span class="w"> </span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">;;</span>
+</span><span id="__span-2-47"><a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a><span class="w">  </span><span class="k">esac</span>
+</span><span id="__span-2-48"><a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-n<span class="w"> </span><span class="nv">$1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">$1</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span>-*<span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+</span><span id="__span-2-49"><a id="__codelineno-2-49" name="__codelineno-2-49" href="#__codelineno-2-49"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-d<span class="w"> </span><span class="nv">$1</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="nb">local</span><span class="w"> </span><span class="nv">d</span><span class="o">=</span><span class="si">${</span><span class="nv">1</span><span class="p">:</span><span class="nv">a</span><span class="si">}</span><span class="p">;</span><span class="w"> </span>shift<span class="p">;</span><span class="w"> </span>_oc_run<span class="w"> </span><span class="s2">"ses_</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">13</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+</span><span id="__span-2-50"><a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a><span class="w">    </span><span class="k">else</span><span class="w"> </span>opencode<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="w">          </span><span class="c1"># a subcommand (pair, run, session, mcp, ...)</span>
+</span><span id="__span-2-51"><a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a><span class="w">    </span><span class="k">fi</span>
+</span><span id="__span-2-52"><a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a><span class="w">  </span><span class="k">else</span>
+</span><span id="__span-2-53"><a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a><span class="w">    </span>_oc_run<span class="w"> </span><span class="s2">"ses_</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">13</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+</span><span id="__span-2-54"><a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a><span class="w">  </span><span class="k">fi</span>
+</span><span id="__span-2-55"><a id="__codelineno-2-55" name="__codelineno-2-55" href="#__codelineno-2-55"></a><span class="o">}</span>
+</span><span id="__span-2-56"><a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a>
+</span><span id="__span-2-57"><a id="__codelineno-2-57" name="__codelineno-2-57" href="#__codelineno-2-57"></a>_oc_claim<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">   </span><span class="c1"># claim a leftover entry for $PWD -&gt; sets _oc_sid, _oc_dir. Returns 1 if none.</span>
+</span><span id="__span-2-58"><a id="__codelineno-2-58" name="__codelineno-2-58" href="#__codelineno-2-58"></a><span class="w">  </span><span class="o">[[</span><span class="w"> </span>-d<span class="w"> </span><span class="nv">$OC_TAB_DIR</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">1</span>
+</span><span id="__span-2-59"><a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a><span class="w">  </span>find<span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_DIR</span><span class="s2">"</span><span class="w"> </span>-name<span class="w"> </span><span class="s1">'*.json*'</span><span class="w"> </span>-mtime<span class="w"> </span>+3<span class="w"> </span>-delete<span class="w"> </span><span class="m">2</span>&gt;/dev/null
+</span><span id="__span-2-60"><a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span>f<span class="w"> </span>cwd<span class="w"> </span>pid<span class="w"> </span>boot
+</span><span id="__span-2-61"><a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a><span class="w">  </span><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="s2">"</span><span class="nv">$OC_TAB_DIR</span><span class="s2">"</span>/*.json<span class="o">(</span>N<span class="o">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+</span><span id="__span-2-62"><a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a><span class="w">    </span><span class="nv">cwd</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.cwd'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="k">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">continue</span>
+</span><span id="__span-2-63"><a id="__codelineno-2-63" name="__codelineno-2-63" href="#__codelineno-2-63"></a><span class="w">    </span><span class="o">[[</span><span class="w"> </span><span class="nv">$cwd</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">continue</span>
+</span><span id="__span-2-64"><a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a><span class="w">    </span><span class="nv">pid</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.pid'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nv">boot</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.boot'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="k">)</span>
+</span><span id="__span-2-65"><a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a><span class="w">    </span><span class="c1"># still owned by a live tab of this boot? then it is not ours to take</span>
+</span><span id="__span-2-66"><a id="__codelineno-2-66" name="__codelineno-2-66" href="#__codelineno-2-66"></a><span class="w">    </span><span class="o">[[</span><span class="w"> </span><span class="nv">$boot</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>_oc_boot_id<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">kill</span><span class="w"> </span>-0<span class="w"> </span><span class="s2">"</span><span class="nv">$pid</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">continue</span>
+</span><span id="__span-2-67"><a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a><span class="w">    </span>mv<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">.claimed"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">continue</span><span class="w">   </span><span class="c1"># atomic: two tabs can't claim the same one</span>
+</span><span id="__span-2-68"><a id="__codelineno-2-68" name="__codelineno-2-68" href="#__codelineno-2-68"></a><span class="w">    </span><span class="nv">_oc_sid</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.sessionID'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">.claimed"</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nv">_oc_dir</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.dir // empty'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">.claimed"</span><span class="k">)</span>
+</span><span id="__span-2-69"><a id="__codelineno-2-69" name="__codelineno-2-69" href="#__codelineno-2-69"></a><span class="w">    </span>rm<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">.claimed"</span>
+</span><span id="__span-2-70"><a id="__codelineno-2-70" name="__codelineno-2-70" href="#__codelineno-2-70"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="m">0</span>
+</span><span id="__span-2-71"><a id="__codelineno-2-71" name="__codelineno-2-71" href="#__codelineno-2-71"></a><span class="w">  </span><span class="k">done</span>
+</span><span id="__span-2-72"><a id="__codelineno-2-72" name="__codelineno-2-72" href="#__codelineno-2-72"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="m">1</span>
+</span><span id="__span-2-73"><a id="__codelineno-2-73" name="__codelineno-2-73" href="#__codelineno-2-73"></a><span class="o">}</span>
+</span><span id="__span-2-74"><a id="__codelineno-2-74" name="__codelineno-2-74" href="#__codelineno-2-74"></a>
+</span><span id="__span-2-75"><a id="__codelineno-2-75" name="__codelineno-2-75" href="#__codelineno-2-75"></a>oc_restore<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">   </span><span class="c1"># manual / immediate form of the automatic restore</span>
+</span><span id="__span-2-76"><a id="__codelineno-2-76" name="__codelineno-2-76" href="#__codelineno-2-76"></a><span class="w">  </span>_oc_claim<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">0</span>
+</span><span id="__span-2-77"><a id="__codelineno-2-77" name="__codelineno-2-77" href="#__codelineno-2-77"></a><span class="w">  </span>_oc_run<span class="w"> </span><span class="s2">"</span><span class="nv">$_oc_sid</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$_oc_dir</span><span class="s2">"</span>
+</span><span id="__span-2-78"><a id="__codelineno-2-78" name="__codelineno-2-78" href="#__codelineno-2-78"></a><span class="o">}</span>
+</span><span id="__span-2-79"><a id="__codelineno-2-79" name="__codelineno-2-79" href="#__codelineno-2-79"></a>
+</span><span id="__span-2-80"><a id="__codelineno-2-80" name="__codelineno-2-80" href="#__codelineno-2-80"></a><span class="c1"># ---- automatic restore, deferred to the first prompt after Warp's bootstrap ----</span>
+</span><span id="__span-2-81"><a id="__codelineno-2-81" name="__codelineno-2-81" href="#__codelineno-2-81"></a><span class="c1"># zle-line-init fires every time the prompt is ready for input. Until Warp has set</span>
+</span><span id="__span-2-82"><a id="__codelineno-2-82" name="__codelineno-2-82" href="#__codelineno-2-82"></a><span class="c1"># WARP_BOOTSTRAPPED we do nothing; then we type the resume command into the prompt once.</span>
+</span><span id="__span-2-83"><a id="__codelineno-2-83" name="__codelineno-2-83" href="#__codelineno-2-83"></a>_oc_line_init<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+</span><span id="__span-2-84"><a id="__codelineno-2-84" name="__codelineno-2-84" href="#__codelineno-2-84"></a><span class="w">  </span><span class="o">[[</span><span class="w"> </span><span class="nv">$TERM_PROGRAM</span><span class="w"> </span><span class="o">==</span><span class="w"> </span>WarpTerminal<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>-z<span class="w"> </span><span class="nv">$WARP_BOOTSTRAPPED</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">return</span>
+</span><span id="__span-2-85"><a id="__codelineno-2-85" name="__codelineno-2-85" href="#__codelineno-2-85"></a><span class="w">  </span>add-zle-hook-widget<span class="w"> </span>-d<span class="w"> </span>line-init<span class="w"> </span>_oc_line_init<span class="w">     </span><span class="c1"># one shot</span>
+</span><span id="__span-2-86"><a id="__codelineno-2-86" name="__codelineno-2-86" href="#__codelineno-2-86"></a><span class="w">  </span><span class="o">[[</span><span class="w"> </span>-n<span class="w"> </span><span class="nv">$BUFFER</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">return</span><span class="w">                         </span><span class="c1"># never clobber something you are typing</span>
+</span><span id="__span-2-87"><a id="__codelineno-2-87" name="__codelineno-2-87" href="#__codelineno-2-87"></a><span class="w">  </span>_oc_claim<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">return</span>
+</span><span id="__span-2-88"><a id="__codelineno-2-88" name="__codelineno-2-88" href="#__codelineno-2-88"></a><span class="w">  </span><span class="nv">BUFFER</span><span class="o">=</span><span class="s2">"oc </span><span class="si">${</span><span class="p">(q)_oc_sid</span><span class="si">}${</span><span class="nv">_oc_dir</span><span class="p">:+ </span><span class="si">${</span><span class="p">(q)_oc_dir</span><span class="si">}}</span><span class="s2">"</span><span class="w">  </span><span class="c1"># exactly what you would type</span>
+</span><span id="__span-2-89"><a id="__codelineno-2-89" name="__codelineno-2-89" href="#__codelineno-2-89"></a><span class="w">  </span>zle<span class="w"> </span>accept-line
+</span><span id="__span-2-90"><a id="__codelineno-2-90" name="__codelineno-2-90" href="#__codelineno-2-90"></a><span class="o">}</span>
+</span><span id="__span-2-91"><a id="__codelineno-2-91" name="__codelineno-2-91" href="#__codelineno-2-91"></a>
+</span><span id="__span-2-92"><a id="__codelineno-2-92" name="__codelineno-2-92" href="#__codelineno-2-92"></a><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-o<span class="w"> </span>interactive<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">$TERM_PROGRAM</span><span class="w"> </span><span class="o">==</span><span class="w"> </span>WarpTerminal<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>-z<span class="w"> </span><span class="nv">$OC_NO_RESTORE</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+</span><span id="__span-2-93"><a id="__codelineno-2-93" name="__codelineno-2-93" href="#__codelineno-2-93"></a><span class="w">  </span>autoload<span class="w"> </span>-Uz<span class="w"> </span>add-zle-hook-widget
+</span><span id="__span-2-94"><a id="__codelineno-2-94" name="__codelineno-2-94" href="#__codelineno-2-94"></a><span class="w">  </span>add-zle-hook-widget<span class="w"> </span>line-init<span class="w"> </span>_oc_line_init
+</span><span id="__span-2-95"><a id="__codelineno-2-95" name="__codelineno-2-95" href="#__codelineno-2-95"></a><span class="k">fi</span>
 </span></code></pre></div>
 <p>Source it in <code>~/.zshrc</code>, <strong>after</strong> opencode is on your <code>PATH</code>:</p>
 <div class="language-zsh highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span><span class="nv">$HOME</span>/.opencode/bin:<span class="nv">$PATH</span>
@@ -4950,8 +5089,20 @@
 <td>Start opencode in this tab with a new, tracked session</td>
 </tr>
 <tr>
+<td><code>oc DIR</code></td>
+<td>Same, opening <code>DIR</code></td>
+</tr>
+<tr>
 <td><code>oc ses_xxxx</code></td>
 <td>Open a specific existing session, tracked</td>
+</tr>
+<tr>
+<td><code>oc pair --remote</code>, <code>oc run …</code>, <code>oc session list</code>, <code>oc mcp …</code>, <code>oc --help</code></td>
+<td>Passed straight to <code>opencode</code>, nothing tracked</td>
+</tr>
+<tr>
+<td><code>oc -c</code> / <code>oc -s &lt;id&gt;</code></td>
+<td>You chose the session yourself: passed through, untracked</td>
 </tr>
 <tr>
 <td><code>opencode</code></td>
@@ -4967,6 +5118,13 @@
 <p class="admonition-title">Empty sessions</p>
 <p>opencode only saves a session once you send the first prompt. A restored tab whose session never got a prompt simply opens a fresh, empty session.</p>
 </div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<h3 id="a-restored-tab-opens-the-session-but-i-cant-type-or-warp-says-the-shell-is-slow-to-start">A restored tab opens the session but I can't type, or Warp says the shell is slow to start</h3>
+<p>Fixed in the current version. The earlier version started opencode from inside <code>.zshrc</code>. Warp does not use your rc files to set itself up: right after a shell starts it <strong>types its own bootstrap script into the shell</strong> and waits for it to finish (<code>Bootstrapping failed for shell "zsh"</code> / <code>bootstrap slow toast</code> in <code>~/.local/state/warp-terminal/warp.log</code> is what that looks like). A full-screen opencode running at that moment swallows the script, so Warp never finishes and its input stays broken. Warp also only does its <code>cd</code> into the restored directory during that bootstrap, so the directory was sometimes wrong too.</p>
+<p>The current version never runs anything during startup. It waits until Warp sets <code>WARP_BOOTSTRAPPED</code>, and only then types <code>oc ses_…</code> at the first ready prompt (a <code>zle-line-init</code> hook), so Warp sees a normal command. Re-run the installer to update.</p>
+<p>If a tab ever misbehaves, <code>OC_NO_RESTORE=1 zsh</code> starts a shell without auto-restore.</p>
+<h3 id="oc-pair-remote-or-oc-run-oc-mcp-starts-a-normal-session-instead"><code>oc pair --remote</code> (or <code>oc run</code>, <code>oc mcp</code>, …) starts a normal session instead</h3>
+<p>Fixed: early versions put <code>-s &lt;new id&gt;</code> in front of everything, turning <code>oc pair --remote</code> into <code>opencode -s ses_… pair --remote</code>. Anything that is not a bare <code>oc</code>, a directory, a flag, or a <code>ses_…</code> id is now handed to <code>opencode</code> unchanged.</p>
 <h2 id="settings">Settings</h2>
 <table>
 <thead>
@@ -4986,7 +5144,7 @@
 </tr>
 </tbody>
 </table>
-<p>Tracking files older than 14 days are deleted automatically.</p>
+<p>Tracking files older than 3 days are deleted automatically. (A tab you close by hand also leaves a file behind, because closing it looks like a kill; this keeps such leftovers from coming back weeks later.)</p>
 <p>The installer was also tested against copies of a real <code>.zshrc</code> and <code>cli.json</code>: install, re-run and <code>--uninstall</code> leave both files byte-identical to the originals, a machine with neither file works, and a <code>cli.json</code> with comments is refused before anything is written.</p>
 <h2 id="how-this-was-verified">How this was verified</h2>
 <p>Tested in an isolated, headless GNOME 51 session (own <code>HOME</code>, D-Bus and opencode service), using Ptyxis as the terminal because it has the same <em>restore tabs and directories, but not processes</em> behaviour as Warp.</p>
@@ -5052,8 +5210,12 @@
 <td>no-op, idempotent, byte-identical restore</td>
 </tr>
 <tr>
-<td>Restore logic (12 checks incl. live tab not stolen, previous-boot file claimed)</td>
+<td>Restore, passthrough and directory logic (26 checks incl. live tab not stolen, previous-boot file claimed, <code>oc pair --remote</code> passthrough)</td>
 <td>all passed on Linux and macOS</td>
+</tr>
+<tr>
+<td>Warp-style startup timeline (nothing runs in <code>.zshrc</code>; after bootstrap exactly one <code>oc ses_…</code> is typed, in the right directory; no re-fire; other terminals untouched), zsh 5.9</td>
+<td>passed</td>
 </tr>
 </tbody>
 </table>
@@ -5061,13 +5223,15 @@
 <p class="admonition-title">macOS fix</p>
 <p>Early versions checked tab liveness through <code>/proc</code>, which does not exist on macOS, so a new tab could take over a live session there. The script now uses <code>kill -0</code> for liveness and <code>kern.boottime</code> for the boot id. Re-run the installer to update.</p>
 </div>
+<h3 id="warps-bootstrap-timing">Warp's bootstrap timing</h3>
+<p>Warp's zsh integration was read from the Warp binary (it types a bootstrap script into the shell, sets <code>WARP_BOOTSTRAPPED=1</code> at the end, and does its <code>cd</code> during it), and the restore was re-tested against that timeline with real opencode: nothing starts during shell startup, the same session resumes after the simulated bootstrap, its earlier conversation is shown, and typing into it works.</p>
 <div class="admonition warning">
-<p class="admonition-title">Not verified inside Warp itself</p>
-<p>Warp's first-run flow requires signing in, so Warp's own restore could not be exercised in the sandbox. The script only needs a restored tab to start a shell in the right directory with <code>TERM_PROGRAM=WarpTerminal</code> (confirmed on a real Warp shell), which is what Warp's tab restore produces in daily use (tabs come back in their directories). Ptyxis starts restored tabs lazily, when first selected; if Warp does the same, background tabs resume as you visit them.</p>
+<p class="admonition-title">Not run inside Warp's own GUI</p>
+<p>Warp's first-run flow requires signing in, so Warp itself could not be driven in the sandbox. Everything Warp-specific above is simulated from its documented/shipped bootstrap behaviour and your own Warp logs. Ptyxis, the stand-in terminal for the earlier restart test, starts restored tabs lazily, when first selected; if Warp does the same, background tabs resume as you visit them.</p>
 </div>
 <h2 id="notes">Notes</h2>
 <ul>
-<li>The <code>TERM_PROGRAM == WarpTerminal</code> check keeps auto-restore from firing in other terminals (VS Code, plain tty). Remove it from the last block of <code>oc-tabs.zsh</code> to use the same trick elsewhere.</li>
+<li>The <code>TERM_PROGRAM == WarpTerminal</code> check keeps auto-restore from firing in other terminals (VS Code, plain tty). To use it elsewhere, change the <code>if</code> at the bottom of <code>oc-tabs.zsh</code> (and the first line of <code>_oc_line_init</code>).</li>
 <li>opencode V2 also has its own in-TUI session tabs (<code>tabs</code> in <code>cli.json</code>), which are separate from this.</li>
 </ul>
 

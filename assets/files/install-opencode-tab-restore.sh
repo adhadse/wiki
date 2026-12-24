@@ -77,12 +77,20 @@ cat > "$DEST/oc-tabs.zsh" <<'OC_TAB_EOF'
 # Source this from ~/.zshrc.  Requires: jq, openssl.
 #
 #   oc            start opencode in this tab with a new, tracked session
+#   oc DIR        same, opening DIR
 #   oc ses_XXXX   open a specific session, tracked
+#   oc <anything else>   passed straight to opencode (oc pair --remote, oc run ..., oc mcp ...)
 #
-# Each running `oc` writes a small JSON file (cwd, session id, shell pid, boot id).
+# Each running tracked `oc` writes a small JSON file (cwd, session id, shell pid, boot id).
 # A normal quit (exit code 0) deletes it; a kill/reboot leaves it behind.
-# When Warp restores a tab, the new shell claims one leftover file for its cwd
-# and resumes that exact session. Several tabs in one directory each claim a different one.
+# When Warp restores a tab, the new shell claims one leftover file for its cwd and
+# resumes that exact session. Several tabs in one directory each claim a different one.
+#
+# The resume is typed into the prompt as `oc ses_...` once Warp has finished bootstrapping.
+# It must never run during shell startup: Warp types its own bootstrap script into the shell
+# at that point, and a full-screen app there swallows it (tab looks stuck, can't type).
+# Warp also does its `cd` to the restored directory during that bootstrap, so cwd is only
+# reliable afterwards.
 
 export OC_TAB_DIR="${OC_TAB_DIR:-$HOME/.local/state/opencode-tabs}"
 
@@ -91,13 +99,13 @@ _oc_boot_id() {   # changes on every reboot (Linux and macOS)
   else sysctl -n kern.boottime 2>/dev/null | cksum | cut -d' ' -f1; fi
 }
 
-_oc_run() {   # $1 = session id, rest = extra opencode args
-  local id=$1; shift
+_oc_run() {   # $1 = session id, $2 = directory or "", rest = extra opencode args
+  local id=$1 dir=$2; shift 2
   mkdir -p "$OC_TAB_DIR"
   export OC_TAB_FILE="$OC_TAB_DIR/$$-$RANDOM.json"
-  jq -nc --arg cwd "$PWD" --arg sid "$id" --argjson pid $$ --arg boot "$(_oc_boot_id)" \
-    '{cwd:$cwd, sessionID:$sid, pid:$pid, boot:$boot}' > "$OC_TAB_FILE"
-  opencode -s "$id" "$@"
+  jq -nc --arg cwd "$PWD" --arg sid "$id" --arg dir "$dir" --argjson pid $$ --arg boot "$(_oc_boot_id)" \
+    '{cwd:$cwd, sessionID:$sid, pid:$pid, boot:$boot} + (if $dir == "" then {} else {dir:$dir} end)' > "$OC_TAB_FILE"
+  opencode -s "$id" ${dir:+"$dir"} "$@"
   local rc=$?
   [[ $rc -eq 0 ]] && rm -f "$OC_TAB_FILE"
   unset OC_TAB_FILE
@@ -105,29 +113,60 @@ _oc_run() {   # $1 = session id, rest = extra opencode args
 }
 
 oc() {
-  if [[ $1 == ses_* ]]; then _oc_run "$@"; else _oc_run "ses_$(openssl rand -hex 13)" "$@"; fi
+  case $1 in
+    # you chose the session yourself, or only want info: don't interfere
+    -h|--help|-v|--version|--completions|--wizard|-s|--session|-c|--continue) opencode "$@"; return ;;
+    ses_*) local id=$1 d=""; shift
+           [[ -n $1 && $1 != -* && -d $1 ]] && { d=${1:a}; shift }
+           _oc_run "$id" "$d" "$@"; return ;;
+  esac
+  if [[ -n $1 && $1 != -* ]]; then
+    if [[ -d $1 ]]; then local d=${1:a}; shift; _oc_run "ses_$(openssl rand -hex 13)" "$d" "$@"
+    else opencode "$@"          # a subcommand (pair, run, session, mcp, ...)
+    fi
+  else
+    _oc_run "ses_$(openssl rand -hex 13)" "" "$@"
+  fi
 }
 
-oc_restore() {
-  [[ -d $OC_TAB_DIR ]] || return 0
-  find "$OC_TAB_DIR" -name '*.json*' -mtime +14 -delete 2>/dev/null
-  local f cwd sid pid boot
+_oc_claim() {   # claim a leftover entry for $PWD -> sets _oc_sid, _oc_dir. Returns 1 if none.
+  [[ -d $OC_TAB_DIR ]] || return 1
+  find "$OC_TAB_DIR" -name '*.json*' -mtime +3 -delete 2>/dev/null
+  local f cwd pid boot
   for f in "$OC_TAB_DIR"/*.json(N); do
     cwd=$(jq -r '.cwd' "$f" 2>/dev/null) || continue
     [[ $cwd == "$PWD" ]] || continue
     pid=$(jq -r '.pid' "$f"); boot=$(jq -r '.boot' "$f")
     # still owned by a live tab of this boot? then it is not ours to take
     [[ $boot == "$(_oc_boot_id)" ]] && kill -0 "$pid" 2>/dev/null && continue
-    sid=$(jq -r '.sessionID' "$f")
     mv "$f" "$f.claimed" 2>/dev/null || continue   # atomic: two tabs can't claim the same one
+    _oc_sid=$(jq -r '.sessionID' "$f.claimed"); _oc_dir=$(jq -r '.dir // empty' "$f.claimed")
     rm -f "$f.claimed"
-    _oc_run "$sid"
-    return
+    return 0
   done
+  return 1
+}
+
+oc_restore() {   # manual / immediate form of the automatic restore
+  _oc_claim || return 0
+  _oc_run "$_oc_sid" "$_oc_dir"
+}
+
+# ---- automatic restore, deferred to the first prompt after Warp's bootstrap ----
+# zle-line-init fires every time the prompt is ready for input. Until Warp has set
+# WARP_BOOTSTRAPPED we do nothing; then we type the resume command into the prompt once.
+_oc_line_init() {
+  [[ $TERM_PROGRAM == WarpTerminal && -z $WARP_BOOTSTRAPPED ]] && return
+  add-zle-hook-widget -d line-init _oc_line_init     # one shot
+  [[ -n $BUFFER ]] && return                         # never clobber something you are typing
+  _oc_claim || return
+  BUFFER="oc ${(q)_oc_sid}${_oc_dir:+ ${(q)_oc_dir}}"  # exactly what you would type
+  zle accept-line
 }
 
 if [[ -o interactive && $TERM_PROGRAM == WarpTerminal && -z $OC_NO_RESTORE ]]; then
-  oc_restore
+  autoload -Uz add-zle-hook-widget
+  add-zle-hook-widget line-init _oc_line_init
 fi
 OC_TAB_EOF
 cat > "$PLUGIN/tui.ts" <<'OC_TAB_EOF'
